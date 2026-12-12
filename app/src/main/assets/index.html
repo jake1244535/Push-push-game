@@ -1028,13 +1028,13 @@
     </div>
   </div>
 
-  <!-- MULTIVERSE VICTORY OVERLAY -->
+  <!-- OMNIVERSE / HOME VICTORY OVERLAY -->
   <div class="overlay hidden" id="victoryOverlay">
     <div class="modal-card victory">
-      <div class="kicker" style="color: var(--emerald);">🇩🇴 MULTIVERSE CONQUEST COMPLETE • v1.1.0</div>
-      <h1>PLANET CLAIMED!</h1>
-      <p class="subtitle">
-        You survived Black Hole spaghettification, crossed the Multiverse through the White Hole meteor shower, crushed the alien fleet, and planted the Dominican Flag across dimensions!
+      <div class="kicker" style="color: var(--emerald);" id="victoryKicker">🏠 BIENVENIDO A CASA • OMNIVERSO COMPLETADO</div>
+      <h1 id="victoryTitle">¡MISIÓN CUMPLIDA!</h1>
+      <p class="subtitle" id="victorySubtitle">
+        Conquistaste Xeno-Prime plantando la bandera dominicana, encontraste el agujero de regreso, atravesaste el Megaverso, Xenoverso y Omniverso, y regresaste triunfante a nuestro Sistema Solar!
       </p>
       <div class="stats-grid">
         <div class="stat-tile">
@@ -1055,7 +1055,7 @@
         </div>
       </div>
       <div class="btn-row">
-        <button class="cta-btn" id="btnExploreAlien">FREE ROAM PLANET</button>
+        <button class="cta-btn" id="btnExploreAlien">CONTINUAR EN ÓRBITA</button>
         <button class="cta-btn secondary" id="btnVictoryRestart">NEW MISSION</button>
       </div>
     </div>
@@ -1610,7 +1610,42 @@
       return true;
     }
 
-    // Procedural Cosmic Zoom Catalog (Stars, Galaxies, Clusters, Supercluster, Observable Web, Multiverse)
+    function createInitialAccretion(bh) {
+      const list = [];
+      const colors = ['#fef08a', '#fb923c', '#f97316', '#c084fc', '#38bdf8'];
+      for (let i = 0; i < 38; i++) {
+        list.push({
+          ang: Math.random() * Math.PI * 2,
+          r: bh.horizonR * 1.18 + Math.random() * (bh.diskR * 0.95),
+          spd: 0,
+          size: 1.5 + Math.random() * 2.4,
+          color: colors[i % colors.length],
+          alpha: 0.45 + Math.random() * 0.5,
+          life: 999
+        });
+      }
+      return list;
+    }
+
+    function absorbIntoAccretion(bh, color, count = 10) {
+      if (!bh || !bh.accretionParticles) return;
+      for (let i = 0; i < count; i++) {
+        bh.accretionParticles.push({
+          ang: Math.random() * Math.PI * 2,
+          r: bh.horizonR * (1.22 + Math.random() * 1.45),
+          spd: 0,
+          size: 2.0 + Math.random() * 2.8,
+          color,
+          alpha: 0.95,
+          life: 14 + Math.random() * 10
+        });
+      }
+      if (bh.accretionParticles.length > 140) {
+        bh.accretionParticles.splice(38, bh.accretionParticles.length - 140);
+      }
+    }
+
+    // Procedural Cosmic Zoom Catalog (Our Universe + Alien Xeno-Prime + Megaverse / Xenoverse / Omniverse)
     function buildCosmicData() {
       const galaxyArms = [];
       for (let i = 0; i < 420; i++) {
@@ -1639,6 +1674,20 @@
         });
       }
 
+      // Alien Spiral Galaxies (Kronos-Vortex & Vexar-M7)
+      const xenoGalaxyArms = [];
+      for (let i = 0; i < 360; i++) {
+        const arm = i % 3;
+        const r = Math.pow(Math.random(), 0.7) * 320;
+        const spin = r * 0.019 + arm * ((Math.PI * 2) / 3) + (Math.random() - 0.5) * 0.5;
+        xenoGalaxyArms.push({
+          r,
+          ang: spin,
+          size: 1.0 + Math.random() * 2.4,
+          hue: r < 65 ? '#fda4af' : (Math.random() > 0.35 ? '#e879f9' : '#34d399')
+        });
+      }
+
       // Nearby Star Systems in our Solar Cluster (highlighting Alpha Centauri)
       const solarNeighbors = [
         { x: 145, y: -88, r: 6.5, c1: '#fde047', c2: '#fb923c', label: 'ALPHA CENTAURI (4.37 ly)', isAlpha: true },
@@ -1656,6 +1705,26 @@
           y: Math.sin(ang) * d * 0.78,
           r: 1.0 + Math.random() * 2.0,
           c1: i % 3 === 0 ? '#bae6fd' : (i % 3 === 1 ? '#fef08a' : '#fecaca'),
+          c2: '#ffffff',
+          label: null
+        });
+      }
+
+      // Invented Alien Star Cluster (Pyro-Vega Binary & neighbors)
+      const xenoNeighbors = [
+        { x: -140, y: -95, r: 6.2, c1: '#f43f5e', c2: '#facc15', label: 'PYRO-VEGA BINARY (2.1 ly)', isBinary: true },
+        { x: 175, y: -102, r: 4.5, c1: '#34d399', c2: '#10b981', label: 'ZARTH-IX (5.4 ly)' },
+        { x: 155, y: 128, r: 4.0, c1: '#e879f9', c2: '#a855f7', label: 'NEXORA-4 (7.8 ly)' },
+        { x: -195, y: 112, r: 3.8, c1: '#fb7185', c2: '#be123c', label: 'VORAX PRIME (9.2 ly)' }
+      ];
+      for (let i = 0; i < 58; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const d = 55 + Math.random() * 420;
+        xenoNeighbors.push({
+          x: Math.cos(ang) * d,
+          y: Math.sin(ang) * d * 0.78,
+          r: 1.0 + Math.random() * 2.0,
+          c1: i % 3 === 0 ? '#f472b6' : (i % 3 === 1 ? '#34d399' : '#fda4af'),
           c2: '#ffffff',
           label: null
         });
@@ -1682,6 +1751,27 @@
         });
       }
 
+      // Invented Alien Galaxy Cluster (Kryllian Nexus Cluster)
+      const xenoClusterGalaxies = [
+        { x: -14, y: 6, rx: 24, ry: 10, tilt: 0.35, c1: '#f43f5e', c2: '#fde047', label: 'KRONOS-VORTEX' },
+        { x: 68, y: -42, rx: 21, ry: 9, tilt: -0.45, c1: '#34d399', c2: '#e9d5ff', label: 'VEXAR-M7' },
+        { x: -85, y: -48, rx: 16, ry: 7, tilt: 0.7, c1: '#e879f9', c2: '#fbcfe8', label: 'KRYLLIA-04' }
+      ];
+      for (let i = 0; i < 30; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const d = 75 + Math.random() * 370;
+        xenoClusterGalaxies.push({
+          x: Math.cos(ang) * d,
+          y: Math.sin(ang) * d * 0.76,
+          rx: 6 + Math.random() * 13,
+          ry: 3 + Math.random() * 6,
+          tilt: Math.random() * Math.PI,
+          c1: i % 3 === 0 ? '#fb7185' : (i % 3 === 1 ? '#a855f7' : '#34d399'),
+          c2: '#ffffff',
+          label: null
+        });
+      }
+
       // Supercluster Filaments (Laniakea-scale cosmic rivers)
       const clusterNodes = [];
       for (let i = 0; i < 48; i++) {
@@ -1697,6 +1787,20 @@
         });
       }
 
+      // Zorgon-9 Alien Supercluster nodes
+      const xenoSuperNodes = [];
+      for (let i = 0; i < 44; i++) {
+        const branch = i % 6;
+        const baseAng = branch * ((Math.PI * 2) / 6) + Math.cos(i * 0.4) * 0.4;
+        const dist = 40 + Math.pow(Math.random(), 0.78) * 450;
+        xenoSuperNodes.push({
+          x: Math.cos(baseAng) * dist + (Math.random() - 0.5) * 85,
+          y: Math.sin(baseAng) * dist * 0.8 + (Math.random() - 0.5) * 70,
+          r: 3 + Math.random() * 6,
+          hue: i % 3 === 0 ? '#fb7185' : (i % 3 === 1 ? '#e879f9' : '#34d399')
+        });
+      }
+
       // Observable Universe Cosmic Web (isotropic nodes bounded inside circular horizon r <= 240)
       const observableNodes = [];
       for (let i = 0; i < 115; i++) {
@@ -1707,6 +1811,18 @@
           y: Math.sin(ang) * r,
           s: 1.1 + Math.random() * 2.2,
           hue: i % 4 === 0 ? '#fde68a' : (i % 2 === 0 ? '#c084fc' : '#38bdf8')
+        });
+      }
+
+      const xenoObservableNodes = [];
+      for (let i = 0; i < 105; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * 226;
+        xenoObservableNodes.push({
+          x: Math.cos(ang) * r,
+          y: Math.sin(ang) * r,
+          s: 1.1 + Math.random() * 2.2,
+          hue: i % 4 === 0 ? '#34d399' : (i % 2 === 0 ? '#fb7185' : '#e879f9')
         });
       }
 
@@ -1730,14 +1846,53 @@
           label: `U-${104 + i}`
         });
       }
+
+      // Megaverse (Clusters of entire Multiverse Domains)
+      const megaverseClusters = [
+        { x: 0, y: 0, r: 86, hue: '#38bdf8', label: 'PRIME MULTIVERSE' }
+      ];
+      const megaColors = ['#c084fc', '#fb7185', '#34d399', '#fbbf24', '#60a5fa', '#e879f9'];
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + 0.25;
+        const d = 175 + (i % 3) * 135;
+        megaverseClusters.push({
+          x: Math.cos(ang) * d,
+          y: Math.sin(ang) * d * 0.76,
+          r: 34 + (i % 4) * 14,
+          hue: megaColors[i % megaColors.length],
+          label: i < 3 ? `MV-${700 + i * 11}` : null
+        });
+      }
+
+      // Xenoverse (Higher-dimensional crystalline structures)
+      const xenoverseNodes = [];
+      for (let i = 0; i < 22; i++) {
+        const ang = (i / 22) * Math.PI * 2;
+        const d = i === 0 ? 0 : (140 + (i % 4) * 105);
+        xenoverseNodes.push({
+          x: Math.cos(ang) * d,
+          y: Math.sin(ang) * d * 0.82,
+          r: i === 0 ? 64 : (22 + (i % 3) * 14),
+          hue: i === 0 ? '#a855f7' : megaColors[i % megaColors.length],
+          sides: 5 + (i % 4)
+        });
+      }
+
       return {
         galaxyArms,
         andromedaArms,
+        xenoGalaxyArms,
         solarNeighbors,
+        xenoNeighbors,
         clusterGalaxies,
+        xenoClusterGalaxies,
         clusterNodes,
+        xenoSuperNodes,
         observableNodes,
-        universes
+        xenoObservableNodes,
+        universes,
+        megaverseClusters,
+        xenoverseNodes
       };
     }
 
@@ -1781,8 +1936,8 @@
         bannerType: 'normal',
         bannerOverrideTimer: 0,
 
-        blackHole: { ...BLACK_HOLE_POS, spin: 0 },
-        zoomSeq: { active: false, t: 0, duration: 21.0, entryX: 0, entryY: 0, entryAngle: 0 },
+        blackHole: { ...BLACK_HOLE_POS, spin: 0, accretionParticles: createInitialAccretion(BLACK_HOLE_POS) },
+        zoomSeq: { active: false, t: 0, duration: 24.5, entryX: 0, entryY: 0, entryAngle: 0, mode: 'OUTBOUND' },
         cosmicData: buildCosmicData(),
         invasion: null,
 
@@ -1802,7 +1957,8 @@
           grabbedId: null,
           clawAnim: 0,
           harvestHeat: 0,
-          tidalStrain: 0
+          tidalStrain: 0,
+          questionTimer: 0
         },
 
         station: {
@@ -2000,7 +2156,12 @@
         scanned: false,
         captured: false,
         docked: false,
-        age: 0
+        age: 0,
+        slingshotEntered: false,
+        slingshotBoosted: false,
+        slingshotMinDist: Infinity,
+        slingshotPrevDist: Infinity,
+        trail: []
       });
 
       audio.playRadarPing(isBoss);
@@ -2188,8 +2349,9 @@
 
     btnSkipZoom.addEventListener('click', () => {
       audio.unlock();
-      if (appState === STATE.PLAYING && sim && sim.worldPhase === 'COSMIC_ZOOM') {
-        enterPlanetInvasion(sim);
+      if (appState === STATE.PLAYING && sim) {
+        if (sim.worldPhase === 'COSMIC_ZOOM') enterPlanetInvasion(sim);
+        else if (sim.worldPhase === 'OMNI_ZOOM') enterHomeReturn(sim);
       }
     });
 
@@ -2557,7 +2719,12 @@
         speedC,
         r: ast ? clamp(ast.radius * 0.42, 12, 24) : 16,
         isBoss,
-        life: 4.5
+        life: 4.5,
+        slingshotEntered: false,
+        slingshotBoosted: false,
+        slingshotMinDist: Infinity,
+        slingshotPrevDist: Infinity,
+        trail: []
       });
 
       spawnParticles(sim, muzzleX, muzzleY, cos * 240, sin * 240, '#00f0ff', 24, 4, 0.55);
@@ -2605,16 +2772,69 @@
       s.zoomSeq = {
         active: true,
         t: 0,
-        duration: 21.0,
+        duration: 24.5,
         entryX: s.player.x,
         entryY: s.player.y,
-        entryAngle: s.player.angle
+        entryAngle: s.player.angle,
+        mode: 'OUTBOUND'
       };
       s.score += 1000;
       s.flashColor = '#ffffff';
       s.flashAlpha = 0.72;
       zoomHud.classList.remove('hidden');
-      setBanner(s, 'SINGULARITY BREACH — CROSSING THE MULTIVERSE', 'warn', 22.0);
+      setBanner(s, 'SINGULARITY BREACH — CROSSING THE MULTIVERSE', 'warn', 25.5);
+    }
+
+    function enterOmniZoom(s) {
+      s.worldPhase = 'OMNI_ZOOM';
+      audio.stopSiren();
+      audio.setThruster(0);
+      audio.setGravityHum(0);
+      audio.playBlackHoleWarp();
+      elVignette.classList.remove('active');
+      s.player.questionTimer = 0;
+      s.zoomSeq = {
+        active: true,
+        t: 0,
+        duration: 17.5,
+        entryX: s.player.x,
+        entryY: s.player.y,
+        entryAngle: s.player.angle,
+        mode: 'OMNI_RETURN'
+      };
+      s.score += 1500;
+      s.flashColor = '#ffffff';
+      s.flashAlpha = 0.85;
+      zoomHud.classList.remove('hidden');
+      setBanner(s, 'RETURN SINGULARITY! ASCENDING TO THE OMNIVERSE!', 'warn', 18.5);
+    }
+
+    function enterHomeReturn(s) {
+      s.worldPhase = 'ORBITAL';
+      s.zoomSeq.active = false;
+      zoomHud.classList.add('hidden');
+      audio.playDominicanVictoryFanfare();
+
+      s.player.x = STATION_POS.x - 170;
+      s.player.y = STATION_POS.y + 45;
+      s.player.vx = 0;
+      s.player.vy = 0;
+      s.player.angle = -0.25;
+      s.player.tidalStrain = 0;
+      s.player.questionTimer = 0;
+      s.hull = 100;
+      s.fuel = 100;
+      s.flashColor = '#38bdf8';
+      s.flashAlpha = 0.65;
+
+      s.camera.x = s.player.x;
+      s.camera.y = s.player.y;
+      s.camera.zoom = 0.92;
+
+      setBanner(s, '🏠 WELCOME HOME TO OUR SOLAR SYSTEM!', 'normal', 6.0);
+      addPopup(s, s.player.x, s.player.y - 45, '🏠 RETURNED HOME FROM THE OMNIVERSE!', '#10e890');
+      triggerVictoryScreen(s);
+      syncHudDom();
     }
 
     function spawnWhiteHoleMeteor(s, initialBurst = false) {
@@ -2636,7 +2856,7 @@
         y: WHITE_HOLE_POS.y + (Math.random() - 0.5) * 20,
         vx: Math.cos(spreadAngle) * speed,
         vy: Math.sin(spreadAngle) * speed,
-        r: 9 + Math.random() * 5,
+        r: 10 + Math.random() * 5,
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 6,
         kind,
@@ -2646,6 +2866,7 @@
         scoreValue: cfg.score,
         overcharge: kind === 'PLASMA_SHARD' || kind === 'CHRONO_CORE',
         beingPulled: false,
+        launchedWeapon: false,
         trail: []
       });
     }
@@ -2667,6 +2888,7 @@
       s.player.grabbedId = null;
       s.player.tidalStrain = 0;
       s.player.invuln = 1.2;
+      s.player.questionTimer = 0;
 
       s.fuel = 100;
       s.hull = Math.max(s.hull, 90);
@@ -2691,8 +2913,11 @@
           vx: 0,
           vy: 0,
           r: 24,
-          hp: 50,
-          maxHp: 50,
+          hp: 48,
+          maxHp: 48,
+          shield: 0,
+          maxShield: 0,
+          shieldFlash: 0,
           shootCd: 1.2 + idx * 0.45,
           pulse: idx * 0.9
         });
@@ -2701,7 +2926,6 @@
       const droneSpots = [
         { x: 460, y: 780 },
         { x: 880, y: 920 },
-        { x: 1200, y: 720 },
         { x: 1520, y: 920 },
         { x: 1940, y: 780 }
       ];
@@ -2716,38 +2940,63 @@
           vx: 0,
           vy: 0,
           r: 20,
-          hp: 32,
-          maxHp: 32,
+          hp: 30,
+          maxHp: 30,
+          shield: 0,
+          maxShield: 0,
+          shieldFlash: 0,
           shootCd: 1.5 + idx * 0.35,
           pulse: idx * 1.1
         });
       });
 
+      // Shielded Final Boss: XENO-DREADNOUGHT (Shield broken by White Hole Meteors!)
       enemies.push({
-        id: 'alien_overlord',
-        kind: 'OVERLORD',
+        id: 'xeno_dreadnought',
+        kind: 'DREADNOUGHT',
         x: 1200,
-        y: 1380,
+        y: 1290,
         vx: 0,
         vy: 0,
-        r: 56,
+        r: 66,
         hp: 240,
         maxHp: 240,
-        shootCd: 1.8,
+        shield: 3,
+        maxShield: 3,
+        shieldFlash: 0,
+        shootCd: 1.9,
         pulse: 0
       });
 
+      // Distant hidden corner where the Return Black Hole will appear when the White Hole vanishes after victory
+      const cornerSpots = [
+        { x: 240, y: 290 },
+        { x: 2150, y: 290 },
+        { x: 280, y: 1220 },
+        { x: 2120, y: 1180 }
+      ];
+      const hiddenSpot = cornerSpots[Math.floor(Math.random() * cornerSpots.length)];
+
       s.invasion = {
-        subPhase: 'REENTRY', // REENTRY | COMBAT | FLAG_READY | VICTORY
+        subPhase: 'REENTRY', // REENTRY | COMBAT | FLAG_READY | CELEBRATE | RETURN_TAKEOFF | RETURN_SEARCH
         reentryHeat: 0,
         freeRoam: false,
         victoryModalTimer: 0,
+        takeoffTimer: 0,
         overchargeTimer: 0,
         fireCooldown: 0,
         meteorTimer: 0.22,
         scrapCollected: 0,
         enemiesDefeated: 0,
         totalEnemies: enemies.length,
+        whiteHoleActive: true,
+        returnHole: {
+          active: false,
+          x: hiddenSpot.x,
+          y: hiddenSpot.y,
+          r: 58,
+          discovered: false
+        },
         terrain,
         enemies,
         meteors: [],
@@ -2774,7 +3023,7 @@
 
     function firePlayerPlasma(s) {
       const inv = s.invasion;
-      if (!inv || inv.subPhase === 'REENTRY') return;
+      if (!inv || inv.subPhase === 'REENTRY' || inv.subPhase === 'RETURN_TAKEOFF') return;
       const p = s.player;
       const overcharged = inv.overchargeTimer > 0;
       inv.fireCooldown = overcharged ? 0.10 : 0.17;
@@ -2819,7 +3068,7 @@
     function handleInvasionPrimaryAction() {
       const s = sim;
       const inv = s && s.invasion;
-      if (!inv) return;
+      if (!inv || inv.subPhase === 'RETURN_TAKEOFF') return;
       if (inv.subPhase === 'FLAG_READY' && Math.hypot(s.player.x - inv.beacon.x, s.player.y - inv.beacon.y) < 175) {
         plantDominicanFlag(s);
         return;
@@ -2840,8 +3089,8 @@
       }
       inv.flag.planted = true;
       inv.flag.anim = 0;
-      inv.subPhase = 'VICTORY';
-      inv.victoryModalTimer = 2.7;
+      inv.subPhase = 'CELEBRATE';
+      inv.victoryModalTimer = 2.6;
       s.score += 3000;
       s.cash += 2500;
       multiverseConquered = true;
@@ -2860,8 +3109,8 @@
       s.flashColor = '#ffffff';
       s.flashAlpha = 0.5;
       s.shake = 16;
-      setBanner(s, '🇩🇴 DOMINICAN FLAG PLANTED! XENO-PRIME CONQUERED!', 'normal', 99);
-      addPopup(s, inv.beacon.x, inv.beacon.y - 120, '🇩🇴 ¡VICTORIA MULTIVERSAL! +3000 PTS', '#ffffff');
+      setBanner(s, '🇩🇴 DOMINICAN FLAG PLANTED! LAUNCHING RETURN THRUSTERS...', 'normal', 99);
+      addPopup(s, inv.beacon.x, inv.beacon.y - 120, '🇩🇴 ¡VICTORIA! +3000 PTS', '#ffffff');
 
       // Spawn celebratory red/white/blue fireworks burst
       const colors = ['#002D62', '#CE1126', '#FFFFFF', '#38bdf8'];
@@ -2903,6 +3152,10 @@
         updateCosmicZoom(dt);
         return;
       }
+      if (s.worldPhase === 'OMNI_ZOOM') {
+        updateOmniZoom(dt);
+        return;
+      }
       if (s.worldPhase === 'PLANET_INVASION') {
         updatePlanetInvasion(dt);
         return;
@@ -2925,6 +3178,19 @@
     function updateOrbital(dt) {
       const s = sim;
       s.blackHole.spin += dt * 1.4;
+      if (s.blackHole.accretionParticles) {
+        const aps = s.blackHole.accretionParticles;
+        for (let i = aps.length - 1; i >= 0; i--) {
+          const ap = aps[i];
+          const omega = 2.9 * Math.pow(s.blackHole.horizonR / Math.max(ap.r, s.blackHole.horizonR), 1.35);
+          ap.ang += omega * dt;
+          if (ap.life < 900) {
+            ap.life -= dt;
+            ap.r = Math.max(s.blackHole.horizonR * 1.04, ap.r - dt * 5.2);
+            if (ap.life <= 0) aps.splice(i, 1);
+          }
+        }
+      }
 
       if (s.bannerOverrideTimer > 0) {
         s.bannerOverrideTimer -= dt;
@@ -3211,6 +3477,7 @@
           deb.vx += tidal.ax * dt;
           deb.vy += tidal.ay * dt;
           if (tidal.dist < s.blackHole.horizonR) {
+            absorbIntoAccretion(s.blackHole, deb.kind === 'FUEL_CELL' ? '#fbbf24' : '#38bdf8', 4);
             spawnParticles(s, deb.x, deb.y, 0, 0, '#fb923c', 4, 2.2, 0.25);
             s.debris.splice(i, 1);
             continue;
@@ -3261,8 +3528,30 @@
           const pullScale = 1 / Math.max(0.85, Math.sqrt(a.mass));
           a.vx += aTidal.ax * pullScale * dt;
           a.vy += aTidal.ay * pullScale * dt;
+
+          // Gravitational Slingshot Periapsis Kick!
+          if (!a.docked && !a.captured && aTidal.dist < s.blackHole.pullR * 0.72) {
+            a.slingshotEntered = true;
+            if (aTidal.dist < a.slingshotMinDist) a.slingshotMinDist = aTidal.dist;
+            if (
+              !a.slingshotBoosted &&
+              a.slingshotMinDist < s.blackHole.diskR * 1.65 &&
+              aTidal.dist > a.slingshotPrevDist + 1.5 &&
+              aTidal.dist > s.blackHole.horizonR + a.radius
+            ) {
+              a.slingshotBoosted = true;
+              a.vx *= 1.42;
+              a.vy *= 1.42;
+              s.score += 150;
+              spawnParticles(s, a.x, a.y, -a.vx * 0.15, -a.vy * 0.15, '#38bdf8', 14, 3.2, 0.45);
+              addPopup(s, a.x, a.y - a.radius - 14, '⚡ GRAVITY SLINGSHOT! +150', '#38bdf8');
+            }
+            a.slingshotPrevDist = aTidal.dist;
+          }
+
           if (aTidal.dist < s.blackHole.horizonR + a.radius * 0.35) {
             if (p.grabbedId === a.id) p.grabbedId = null;
+            absorbIntoAccretion(s.blackHole, a.isBoss ? '#ff2a4b' : '#fb923c', a.isBoss ? 18 : 11);
             s.score += 350;
             s.asteroidsHandled++;
             advanceTierProgress();
@@ -3271,6 +3560,10 @@
             s.asteroids.splice(i, 1);
             continue;
           }
+        }
+        if (a.slingshotBoosted) {
+          a.trail.push({ x: a.x, y: a.y });
+          if (a.trail.length > 10) a.trail.shift();
         }
         a.x += a.vx * dt;
         a.y += a.vy * dt;
@@ -3366,15 +3659,35 @@
         for (let step = 0; step < steps; step++) {
           const prTidal = computeTidalState(pr.x, pr.y, s.blackHole);
           if (prTidal.active) {
-            pr.vx += prTidal.ax * 0.55 * subDt;
-            pr.vy += prTidal.ay * 0.55 * subDt;
+            pr.vx += prTidal.ax * 0.68 * subDt;
+            pr.vy += prTidal.ay * 0.68 * subDt;
             pr.angle = Math.atan2(pr.vy, pr.vx);
+
+            if (prTidal.dist < s.blackHole.pullR * 0.72) {
+              pr.slingshotEntered = true;
+              if (prTidal.dist < pr.slingshotMinDist) pr.slingshotMinDist = prTidal.dist;
+              if (
+                !pr.slingshotBoosted &&
+                pr.slingshotMinDist < s.blackHole.diskR * 1.65 &&
+                prTidal.dist > pr.slingshotPrevDist + 1.5 &&
+                prTidal.dist > s.blackHole.horizonR
+              ) {
+                pr.slingshotBoosted = true;
+                pr.vx *= 1.32;
+                pr.vy *= 1.32;
+                s.score += 250;
+                spawnParticles(s, pr.x, pr.y, -pr.vx * 0.1, -pr.vy * 0.1, '#fde047', 14, 3.4, 0.45);
+                addPopup(s, pr.x, pr.y - 24, '⚡ RELATIVISTIC SLINGSHOT! +250', '#fde047');
+              }
+              pr.slingshotPrevDist = prTidal.dist;
+            }
           }
           pr.x += pr.vx * subDt;
           pr.y += pr.vy * subDt;
 
           // Black Hole Singularity Disposal!
           if (Math.hypot(pr.x - s.blackHole.x, pr.y - s.blackHole.y) < s.blackHole.horizonR) {
+            absorbIntoAccretion(s.blackHole, pr.isBoss ? '#ff2a4b' : '#00f0ff', 16);
             const pts = pr.isBoss ? 1700 : 1000;
             s.score += pts;
             s.cash += 650;
@@ -3392,7 +3705,8 @@
           // Sun Incineration!
           if (Math.hypot(pr.x - SUN_POS.x, pr.y - SUN_POS.y) < SUN_POS.r * 0.94) {
             s.sunFlare = 1.0;
-            const pts = pr.isBoss ? 1500 : 750;
+            const slingshotBonus = pr.slingshotBoosted ? 400 : 0;
+            const pts = (pr.isBoss ? 1500 : 750) + slingshotBonus;
             const money = pr.isBoss ? 1000 : 450;
             s.score += pts;
             s.cash += money;
@@ -3400,7 +3714,7 @@
             s.asteroidsHandled++;
             advanceTierProgress();
             audio.playMassDriverBoom();
-            addPopup(s, SUN_POS.x - 120, SUN_POS.y + 80, `${pr.speedC.toFixed(2)}c SOLAR INCINERATION! +${pts}`, '#ffb020');
+            addPopup(s, SUN_POS.x - 120, SUN_POS.y + 80, `${pr.slingshotBoosted ? 'SLINGSHOT ' : ''}${pr.speedC.toFixed(2)}c SOLAR INCINERATION! +${pts}`, '#ffb020');
             setBanner(s, 'TROJAN VAPORIZED! HARVEST DEBRIS TO RECHARGE REACTOR!', 'warn', 3.5);
             spawnParticles(s, pr.x, pr.y, 0, 0, '#ffe066', 40, 5.5, 0.9);
             hitDone = true;
@@ -3466,7 +3780,9 @@
           continue;
         }
 
-        spawnParticles(s, pr.x, pr.y, -pr.vx * 0.12, -pr.vy * 0.12, '#00f0ff', 2, 3.2, 0.22);
+        pr.trail.push({ x: pr.x, y: pr.y });
+        if (pr.trail.length > 14) pr.trail.shift();
+        spawnParticles(s, pr.x, pr.y, -pr.vx * 0.12, -pr.vy * 0.12, pr.slingshotBoosted ? '#fde047' : '#00f0ff', 2, 3.2, 0.22);
 
         if (pr.life <= 0 || pr.x < -300 || pr.x > WORLD_W + 300 || pr.y < -300 || pr.y > WORLD_H + 200) {
           s.score += 200;
@@ -3524,21 +3840,48 @@
       const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
 
       let stage = 'EVENT HORIZON COLLAPSE';
-      if (u < 0.11) stage = 'SOLAR SYSTEM & SINGULARITY (10¹³ m)';
-      else if (u < 0.23) stage = 'SOLAR CLUSTER • ALPHA CENTAURI (4.37 ly)';
-      else if (u < 0.37) stage = 'MILKY WAY & MOVING ANDROMEDA (10²¹ m)';
-      else if (u < 0.49) stage = 'GALAXY CLUSTER • LOCAL GROUP (10²³ m)';
-      else if (u < 0.61) stage = 'LANIAKEA SUPERCLUSTER (10²⁴ m)';
-      else if (u < 0.72) stage = 'THE OBSERVABLE UNIVERSE (93 Gly)';
-      else if (u < 0.85) stage = 'THE MULTIVERSE — CROSSING BRANES (∞)';
-      else if (u < 0.94) stage = 'DIVING INTO RIVAL UNIVERSE: XENO-PRIME';
-      else stage = 'APPROACHING ALIEN WORLD • WHITE HOLE OPEN';
+      if (u < 0.09) stage = 'SOLAR SYSTEM & SINGULARITY (10¹³ m)';
+      else if (u < 0.20) stage = 'SOLAR CLUSTER • ALPHA CENTAURI (4.37 ly)';
+      else if (u < 0.33) stage = 'MILKY WAY & MOVING ANDROMEDA (10²¹ m)';
+      else if (u < 0.44) stage = 'GALAXY CLUSTER • LOCAL GROUP (10²³ m)';
+      else if (u < 0.55) stage = 'LANIAKEA SUPERCLUSTER (10²⁴ m)';
+      else if (u < 0.65) stage = 'THE OBSERVABLE UNIVERSE (93 Gly)';
+      else if (u < 0.80) stage = 'THE MULTIVERSE — CROSSING BRANES (∞)';
+      else if (u < 0.84) stage = '⚡ 5x DIVE: XENO-SPHERE OBSERVABLE';
+      else if (u < 0.875) stage = '⚡ 5x DIVE: ZORGON-9 SUPERCLUSTER';
+      else if (u < 0.91) stage = '⚡ 5x DIVE: KRYLLIAN NEXUS CLUSTER';
+      else if (u < 0.945) stage = '⚡ 5x DIVE: KRONOS-VORTEX & VEXAR-M7';
+      else if (u < 0.975) stage = '⚡ 5x DIVE: PYRO-VEGA STAR CLUSTER';
+      else stage = '⚡ 5x DIVE: XENO-HOMEWORLD & WHITE HOLE!';
 
       zoomScaleLabel.textContent = stage;
       syncHudDom();
 
       if (u >= 1) {
         enterPlanetInvasion(s);
+      }
+    }
+
+    function updateOmniZoom(dt) {
+      const s = sim;
+      s.zoomSeq.t += dt;
+      const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
+
+      let stage = 'ESCAPING XENO-PRIME SINGULARITY';
+      if (u < 0.11) stage = 'EXITING XENO-PRIME → MULTIVERSE';
+      else if (u < 0.26) stage = 'BEYOND MULTIVERSE → THE MEGAVERSE';
+      else if (u < 0.43) stage = 'ASCENDING → THE XENOVERSE';
+      else if (u < 0.62) stage = 'COSMIC APEX → THE OMNIVERSE (∞∞)';
+      else if (u < 0.72) stage = '⚡ HYPER-DIVE: OMNIVERSE → MEGAVERSE';
+      else if (u < 0.82) stage = '⚡ HYPER-DIVE: LOCKING ONTO OUR UNIVERSE';
+      else if (u < 0.92) stage = '⚡ HYPER-DIVE: MILKY WAY → ALPHA CENTAURI';
+      else stage = '⚡ HYPER-DIVE: HOME SOLAR SYSTEM!';
+
+      zoomScaleLabel.textContent = stage;
+      syncHudDom();
+
+      if (u >= 1) {
+        enterHomeReturn(s);
       }
     }
 
@@ -3551,47 +3894,114 @@
       if (inv.fireCooldown > 0) inv.fireCooldown = Math.max(0, inv.fireCooldown - dt);
       if (inv.overchargeTimer > 0) inv.overchargeTimer = Math.max(0, inv.overchargeTimer - dt);
       if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+      if (p.questionTimer > 0) p.questionTimer = Math.max(0, p.questionTimer - dt);
 
-      const { ix, iy, iMag } = getMergedStickInput();
+      const wasHarvestPressed = Boolean(inv._prevHarvest);
+      inv._prevHarvest = input.harvest;
 
-      // Player propulsion + planetary gravity + atmospheric hover brake
-      const accel = 720;
-      let thrustLevel = 0;
-      if (iMag > 0.08) {
-        p.vx += ix * accel * dt;
-        p.vy += iy * accel * dt;
-        p.angle = Math.atan2(iy, ix);
-        thrustLevel = iMag;
-        if (Math.random() < 0.85) {
-          const ex = p.x - Math.cos(p.angle) * 20;
-          const ey = p.y - Math.sin(p.angle) * 20;
-          spawnParticles(s, ex, ey, -Math.cos(p.angle) * 150, -Math.sin(p.angle) * 150, '#38bdf8', 1, 3.2, 0.25);
+      // Special Post-Victory Takeoff Animation (ship blasts off releasing heavy exhaust smoke toward missing portal!)
+      if (inv.subPhase === 'RETURN_TAKEOFF') {
+        inv.takeoffTimer += dt;
+        const dxW = WHITE_HOLE_POS.x - p.x;
+        const dyW = WHITE_HOLE_POS.y - p.y;
+        const distW = Math.hypot(dxW, dyW) || 1;
+        const climbSpeed = 540;
+        p.vx += ((dxW / distW) * climbSpeed - p.vx) * Math.min(1, dt * 4.5);
+        p.vy += ((dyW / distW) * climbSpeed - p.vy) * Math.min(1, dt * 4.5);
+        p.angle = Math.atan2(p.vy, p.vx);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        audio.setThruster(0.95);
+
+        // Thick billowing exhaust smoke + thruster flame
+        for (let k = 0; k < 3; k++) {
+          const smokeCol = k === 0 ? '#fb923c' : (k === 1 ? '#e2e8f0' : '#94a3b8');
+          spawnParticles(
+            s,
+            p.x - Math.cos(p.angle) * 22 + (Math.random() - 0.5) * 14,
+            p.y - Math.sin(p.angle) * 22 + (Math.random() - 0.5) * 14,
+            -Math.cos(p.angle) * (120 + Math.random() * 110) + (Math.random() - 0.5) * 70,
+            -Math.sin(p.angle) * (120 + Math.random() * 110) + (Math.random() - 0.5) * 70,
+            smokeCol,
+            2,
+            k === 0 ? 4.2 : (7.5 + Math.random() * 4),
+            k === 0 ? 0.35 : 0.95
+          );
         }
-      }
 
-      // Gentle planetary gravity pulling downward into atmosphere
-      p.vy += 115 * dt;
-
-      if (input.brake) {
-        p.vx -= p.vx * Math.min(1, 7.2 * dt);
-        p.vy -= p.vy * Math.min(1, 7.2 * dt);
-        thrustLevel = Math.max(thrustLevel, 0.65);
-        if (Math.hypot(p.vx, p.vy) > 25 && Math.random() < 0.6) {
-          spawnParticles(s, p.x, p.y + 12, (Math.random() - 0.5) * 40, 80, '#bae6fd', 1, 2.5, 0.22);
+        if (inv.takeoffTimer > 1.35 && distW < 88) {
+          inv.subPhase = 'RETURN_SEARCH';
+          p.vx *= 0.25;
+          p.vy *= 0.25;
+          p.questionTimer = 3.5;
+          audio.setThruster(0);
+          audio.playRadarPing(true);
+          setBanner(s, '❓ RETURN PORTAL MISSING! SEARCH XENO-PRIME SPACE TO FIND IT!', 'warn', 99);
+          addPopup(s, p.x, p.y - 54, '❓ WHERE IS THE BLACK HOLE?! SEARCH FOR IT!', '#fde047');
         }
+      } else {
+        const { ix, iy, iMag } = getMergedStickInput();
+
+        // Player propulsion + planetary gravity + atmospheric hover brake
+        const accel = 720;
+        let thrustLevel = 0;
+        if (iMag > 0.08) {
+          p.vx += ix * accel * dt;
+          p.vy += iy * accel * dt;
+          p.angle = Math.atan2(iy, ix);
+          thrustLevel = iMag;
+          if (Math.random() < 0.85) {
+            const ex = p.x - Math.cos(p.angle) * 20;
+            const ey = p.y - Math.sin(p.angle) * 20;
+            spawnParticles(s, ex, ey, -Math.cos(p.angle) * 150, -Math.sin(p.angle) * 150, '#38bdf8', 1, 3.2, 0.25);
+          }
+        }
+
+        // Gentle planetary gravity pulling downward into atmosphere
+        p.vy += 115 * dt;
+
+        // Real-time gravitational pull & tidal stretch from Return Black Hole when searching!
+        if (inv.subPhase === 'RETURN_SEARCH' && inv.returnHole.active) {
+          const rh = inv.returnHole;
+          const rdx = rh.x - p.x;
+          const rdy = rh.y - p.y;
+          const rdist = Math.hypot(rdx, rdy);
+          if (rdist < 420) rh.discovered = true;
+          if (rdist < 360 && rdist > 1) {
+            const pull = 36000000 / Math.max(3600, rdist * rdist);
+            p.vx += (rdx / rdist) * pull * dt;
+            p.vy += (rdy / rdist) * pull * dt;
+            p.tidalStrain = clamp((1 - rdist / 360) * 3.2, 0, 3.2);
+          } else {
+            p.tidalStrain = 0;
+          }
+          if (rdist < rh.r + 14) {
+            enterOmniZoom(s);
+            return;
+          }
+        }
+
+        if (input.brake) {
+          p.vx -= p.vx * Math.min(1, 7.2 * dt);
+          p.vy -= p.vy * Math.min(1, 7.2 * dt);
+          thrustLevel = Math.max(thrustLevel, 0.65);
+          if (Math.hypot(p.vx, p.vy) > 25 && Math.random() < 0.6) {
+            spawnParticles(s, p.x, p.y + 12, (Math.random() - 0.5) * 40, 80, '#bae6fd', 1, 2.5, 0.22);
+          }
+        }
+
+        // Atmospheric drag
+        const drag = p.y > 460 ? 0.62 : 0.82;
+        p.vx *= Math.pow(drag, dt);
+        p.vy *= Math.pow(drag, dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        p.x = clamp(p.x, 60, INV_W - 60);
+        p.y = clamp(p.y, 120, INV_GROUND_Y - 24);
+
+        audio.setThruster(thrustLevel);
       }
-
-      // Atmospheric drag
-      const drag = p.y > 460 ? 0.62 : 0.82;
-      p.vx *= Math.pow(drag, dt);
-      p.vy *= Math.pow(drag, dt);
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-
-      p.x = clamp(p.x, 60, INV_W - 60);
-      p.y = clamp(p.y, 120, INV_GROUND_Y - 24);
-
-      audio.setThruster(thrustLevel);
 
       // Emergency trickle recharge so plasma cannon can never soft-lock
       if (s.fuel < 15) {
@@ -3619,42 +4029,65 @@
           inv.subPhase = 'COMBAT';
           inv.reentryHeat = 0;
           audio.playEarthChime();
-          setBanner(s, 'RE-ENTRY COMPLETE! DESTROY ALIEN FLEET & CITADEL!', 'red', 5.0);
-          addPopup(s, p.x, p.y - 44, 'ATMOSPHERIC ENTRY COMPLETE • WEAPONS HOT!', '#10e890');
+          setBanner(s, 'RE-ENTRY COMPLETE! BREAK BOSS SHIELD WITH METEORS!', 'red', 5.0);
+          addPopup(s, p.x, p.y - 44, 'WEAPONS HOT! SHATTER DREADNOUGHT SHIELD WITH METEORS!', '#10e890');
         }
       } else {
         inv.reentryHeat = Math.max(0, inv.reentryHeat - dt * 3);
       }
 
-      // Hold-to-fire Plasma Cannon during Combat / Flag / Free Roam
-      if (input.fireHold && inv.subPhase !== 'REENTRY' && inv.fireCooldown <= 0) {
+      // Hold-to-fire Plasma Cannon during Combat / Flag / Search
+      if (input.fireHold && inv.subPhase !== 'REENTRY' && inv.subPhase !== 'RETURN_TAKEOFF' && inv.fireCooldown <= 0) {
         firePlayerPlasma(s);
       }
 
-      // Continuous Special Scrap Meteor Shower from the Mini White Hole!
-      inv.meteorTimer -= dt;
-      if (inv.meteorTimer <= 0) {
-        inv.meteorTimer = inv.subPhase === 'VICTORY' ? 0.34 : 0.42;
-        if (inv.meteors.length < 36) spawnWhiteHoleMeteor(s, false);
+      // Continuous Special Scrap Meteor Shower from the Mini White Hole (stops once portal vanishes!)
+      if (inv.whiteHoleActive) {
+        inv.meteorTimer -= dt;
+        if (inv.meteorTimer <= 0) {
+          inv.meteorTimer = inv.subPhase === 'CELEBRATE' ? 0.34 : 0.42;
+          if (inv.meteors.length < 36) spawnWhiteHoleMeteor(s, false);
+        }
       }
+
+      const bossAlive = inv.enemies.find(e => e.kind === 'DREADNOUGHT');
 
       for (let i = inv.meteors.length - 1; i >= 0; i--) {
         const m = inv.meteors[i];
+        const wasPulled = m.beingPulled;
         m.beingPulled = false;
         m.vy += 88 * dt;
 
-        // Tractor harvest or direct pickup of falling special scrap!
+        // Tractor harvest pull & fling toward Dreadnought!
         const distP = Math.hypot(p.x - m.x, p.y - m.y);
-        if (input.harvest && distP < 280) {
+        if (input.harvest && distP < 310) {
           m.beingPulled = true;
-          const dx = p.x - m.x;
-          const dy = p.y - m.y;
+          const dx = p.x + Math.cos(p.angle) * 42 - m.x;
+          const dy = p.y + Math.sin(p.angle) * 42 - m.y;
           const d = Math.hypot(dx, dy) || 1;
-          m.vx += (dx / d) * 680 * dt;
-          m.vy += (dy / d) * 680 * dt;
+          m.vx += (dx / d) * 760 * dt;
+          m.vy += (dy / d) * 760 * dt;
+          m.vx *= 0.94;
+          m.vy *= 0.94;
+        } else if (wasHarvestPressed && !input.harvest && wasPulled) {
+          // Released Harvest -> fling meteor forward along ship angle (or toward Boss)!
+          let launchAng = p.angle;
+          if (bossAlive) {
+            const bAng = Math.atan2(bossAlive.y - m.y, bossAlive.x - m.x);
+            let diff = bAng - p.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            if (Math.abs(diff) < 0.72) launchAng = bAng;
+          }
+          m.vx = Math.cos(launchAng) * 860;
+          m.vy = Math.sin(launchAng) * 860;
+          m.launchedWeapon = true;
+          audio.playClawLock(true);
+          spawnParticles(s, m.x, m.y, 0, 0, '#fde047', 10, 3.2, 0.35);
         }
 
-        if (distP < (input.harvest ? 42 : 34)) {
+        // Collect meteor for fuel/hull when touching directly without holding to fling
+        if (!m.launchedWeapon && distP < (input.harvest ? 26 : 34)) {
           s.fuel = Math.min(100, s.fuel + m.fuelValue);
           s.hull = Math.min(100, s.hull + 4);
           s.score += m.scoreValue;
@@ -3673,13 +4106,61 @@
         }
 
         m.trail.push({ x: m.x, y: m.y });
-        if (m.trail.length > 7) m.trail.shift();
+        if (m.trail.length > 8) m.trail.shift();
 
         m.x += m.vx * dt;
         m.y += m.vy * dt;
         m.rot += m.vRot * dt;
 
-        if (m.x < -80 || m.x > INV_W + 80) {
+        // Direct Meteor Impact vs Alien Enemies (SHATTERS DREADNOUGHT SHIELD!)
+        let meteorUsed = false;
+        for (let ei = inv.enemies.length - 1; ei >= 0; ei--) {
+          const en = inv.enemies[ei];
+          if (Math.hypot(m.x - en.x, m.y - en.y) < en.r + m.r + 12) {
+            if (en.shield > 0) {
+              en.shield--;
+              en.shieldFlash = 1.0;
+              s.score += 350;
+              s.shake = 14;
+              audio.playMassDriverBoom();
+              spawnParticles(s, en.x, en.y, 0, 0, '#38bdf8', 28, 4.4, 0.65);
+              addPopup(
+                s,
+                en.x,
+                en.y - en.r - 22,
+                en.shield > 0 ? `🛡️ SHIELD LAYER CRACKED! (${en.shield} LEFT)` : '⚡ BOSS SHIELD SHATTERED! FIRE PLASMA!',
+                '#fde047'
+              );
+              if (en.shield === 0) {
+                setBanner(s, 'DREADNOUGHT SHIELD DOWN! DESTROY IT WITH PLASMA!', 'red', 4.5);
+              }
+            } else {
+              en.hp -= m.launchedWeapon ? 75 : 42;
+              s.score += 200;
+              audio.playMassDriverBoom();
+              spawnParticles(s, m.x, m.y, 0, 0, m.c1, 20, 4, 0.5);
+              addPopup(s, en.x, en.y - en.r - 16, 'METEOR DIRECT HIT! +200', '#fde047');
+              if (en.hp <= 0) {
+                inv.enemiesDefeated++;
+                const pts = en.kind === 'DREADNOUGHT' ? 2200 : (en.kind === 'TURRET' ? 350 : 250);
+                s.score += pts;
+                s.cash += en.kind === 'DREADNOUGHT' ? 1200 : 180;
+                s.shake = en.kind === 'DREADNOUGHT' ? 22 : 8;
+                spawnParticles(s, en.x, en.y, 0, 0, '#f43f5e', en.kind === 'DREADNOUGHT' ? 48 : 20, 4.5, 0.85);
+                addPopup(s, en.x, en.y - 26, `${en.kind} DESTROYED! +${pts}`, '#10e890');
+                inv.enemies.splice(ei, 1);
+              }
+            }
+            meteorUsed = true;
+            break;
+          }
+        }
+        if (meteorUsed) {
+          inv.meteors.splice(i, 1);
+          continue;
+        }
+
+        if (m.x < -80 || m.x > INV_W + 80 || m.y < 40) {
           inv.meteors.splice(i, 1);
           continue;
         }
@@ -3690,11 +4171,10 @@
           inv.craters.push({ x: m.x, y: INV_GROUND_Y, r: m.r * 1.4, life: 3.0, color: m.c1 });
           if (inv.craters.length > 18) inv.craters.shift();
 
-          // Special meteor impact splashes nearby ground turrets!
           for (let ei = inv.enemies.length - 1; ei >= 0; ei--) {
             const en = inv.enemies[ei];
-            if (Math.hypot(en.x - m.x, en.y - INV_GROUND_Y) < 58) {
-              en.hp -= 12;
+            if (en.shield <= 0 && Math.hypot(en.x - m.x, en.y - INV_GROUND_Y) < 62) {
+              en.hp -= 16;
               if (en.hp <= 0) {
                 inv.enemiesDefeated++;
                 s.score += 300;
@@ -3713,7 +4193,7 @@
         if (inv.craters[i].life <= 0) inv.craters.splice(i, 1);
       }
 
-      // Player Plasma Shots vs Alien Enemies
+      // Player Plasma Shots vs White Hole Meteors (deflect!) & Alien Enemies
       for (let i = inv.playerShots.length - 1; i >= 0; i--) {
         const sh = inv.playerShots[i];
         sh.x += sh.vx * dt;
@@ -3721,21 +4201,56 @@
         sh.life -= dt;
 
         let hit = false;
+
+        // Shooting a White Hole meteor knocks it toward its target (e.g. Dreadnought shield!)
+        for (const m of inv.meteors) {
+          if (Math.hypot(sh.x - m.x, sh.y - m.y) < m.r + sh.r + 8) {
+            let knockAng = Math.atan2(sh.vy, sh.vx);
+            if (bossAlive) {
+              const bAng = Math.atan2(bossAlive.y - m.y, bossAlive.x - m.x);
+              let diff = bAng - knockAng;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              if (Math.abs(diff) < 0.75) knockAng = bAng;
+            }
+            m.vx = Math.cos(knockAng) * 780;
+            m.vy = Math.sin(knockAng) * 780;
+            m.launchedWeapon = true;
+            spawnParticles(s, m.x, m.y, 0, 0, '#fde047', 8, 2.8, 0.3);
+            hit = true;
+            break;
+          }
+        }
+        if (hit) {
+          inv.playerShots.splice(i, 1);
+          continue;
+        }
+
         for (let ei = inv.enemies.length - 1; ei >= 0; ei--) {
           const en = inv.enemies[ei];
-          if (Math.hypot(sh.x - en.x, sh.y - en.y) < en.r + sh.r) {
-            en.hp -= sh.dmg;
-            spawnParticles(s, sh.x, sh.y, 0, 0, sh.color, 6, 2.8, 0.25);
-            if (en.hp <= 0) {
-              inv.enemiesDefeated++;
-              const pts = en.kind === 'OVERLORD' ? 1500 : (en.kind === 'TURRET' ? 350 : 250);
-              s.score += pts;
-              s.cash += en.kind === 'OVERLORD' ? 900 : 180;
-              s.shake = en.kind === 'OVERLORD' ? 18 : 8;
-              audio.playMassDriverBoom();
-              spawnParticles(s, en.x, en.y, 0, 0, '#f43f5e', en.kind === 'OVERLORD' ? 42 : 20, 4.5, 0.75);
-              addPopup(s, en.x, en.y - 26, `${en.kind} DESTROYED! +${pts}`, '#10e890');
-              inv.enemies.splice(ei, 1);
+          if (Math.hypot(sh.x - en.x, sh.y - en.y) < en.r + sh.r + (en.shield > 0 ? 12 : 0)) {
+            if (en.shield > 0) {
+              en.shieldFlash = 0.85;
+              spawnParticles(s, sh.x, sh.y, -sh.vx * 0.25, -sh.vy * 0.25, '#38bdf8', 7, 2.8, 0.25);
+              if (!en._shieldHintCd || en._shieldHintCd <= 0) {
+                en._shieldHintCd = 1.4;
+                audio.playPenaltyBuzz();
+                addPopup(s, en.x, en.y - en.r - 24, '🛡️ SHIELDED! HIT WITH WHITE HOLE METEORS!', '#38bdf8');
+              }
+            } else {
+              en.hp -= sh.dmg;
+              spawnParticles(s, sh.x, sh.y, 0, 0, sh.color, 6, 2.8, 0.25);
+              if (en.hp <= 0) {
+                inv.enemiesDefeated++;
+                const pts = en.kind === 'DREADNOUGHT' ? 2200 : (en.kind === 'TURRET' ? 350 : 250);
+                s.score += pts;
+                s.cash += en.kind === 'DREADNOUGHT' ? 1200 : 180;
+                s.shake = en.kind === 'DREADNOUGHT' ? 22 : 8;
+                audio.playMassDriverBoom();
+                spawnParticles(s, en.x, en.y, 0, 0, '#f43f5e', en.kind === 'DREADNOUGHT' ? 48 : 20, 4.5, 0.85);
+                addPopup(s, en.x, en.y - 26, `${en.kind} DESTROYED! +${pts}`, '#10e890');
+                inv.enemies.splice(ei, 1);
+              }
             }
             hit = true;
             break;
@@ -3750,28 +4265,30 @@
       for (const en of inv.enemies) {
         en.pulse += dt * 3;
         en.shootCd -= dt;
+        if (en.shieldFlash > 0) en.shieldFlash = Math.max(0, en.shieldFlash - dt * 2.5);
+        if (en._shieldHintCd > 0) en._shieldHintCd = Math.max(0, en._shieldHintCd - dt);
 
         if (en.kind === 'DRONE') {
           const targetX = en.homeX + Math.sin(s.time * 1.3 + en.pulse) * 140;
           const targetY = en.homeY + Math.cos(s.time * 1.7 + en.pulse) * 65;
           en.x += (targetX - en.x) * Math.min(1, dt * 2.2);
           en.y += (targetY - en.y) * Math.min(1, dt * 2.2);
-        } else if (en.kind === 'OVERLORD') {
-          en.x = 1200 + Math.sin(s.time * 0.7) * 240;
-          en.y = 1360 + Math.cos(s.time * 1.2) * 35;
+        } else if (en.kind === 'DREADNOUGHT') {
+          en.x = 1200 + Math.sin(s.time * 0.65) * 280;
+          en.y = 1260 + Math.cos(s.time * 1.1) * 42;
         }
 
         if (inv.subPhase === 'COMBAT' && en.shootCd <= 0) {
           const dx = p.x - en.x;
           const dy = p.y - en.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 820) {
+          if (dist < 840) {
             const baseAng = Math.atan2(dy, dx);
-            if (en.kind === 'OVERLORD') {
-              en.shootCd = 1.95;
-              for (const off of [-0.22, 0, 0.22]) {
+            if (en.kind === 'DREADNOUGHT') {
+              en.shootCd = 1.85;
+              for (const off of [-0.24, 0, 0.24]) {
                 const a = baseAng + off;
-                inv.enemyShots.push({ x: en.x, y: en.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, r: 7.5, dmg: 10, life: 2.8 });
+                inv.enemyShots.push({ x: en.x, y: en.y, vx: Math.cos(a) * 350, vy: Math.sin(a) * 350, r: 8, dmg: 10, life: 2.8 });
               }
             } else if (en.kind === 'TURRET') {
               en.shootCd = 2.15;
@@ -3812,16 +4329,16 @@
         }
       }
 
-      // Transition to FLAG_READY once all alien defenses fall!
+      // Transition to FLAG_READY once all alien defenses & Dreadnought fall!
       if (inv.subPhase === 'COMBAT' && inv.enemies.length === 0) {
         inv.subPhase = 'FLAG_READY';
         inv.enemyShots = [];
         audio.playEarthChime();
-        setBanner(s, 'ALIEN FORCES DEFEATED! FLY TO BEACON & PLANT 🇩🇴 FLAG!', 'normal', 99);
+        setBanner(s, 'DREADNOUGHT DEFEATED! FLY TO BEACON & PLANT 🇩🇴 FLAG!', 'normal', 99);
         addPopup(s, inv.beacon.x, inv.beacon.y - 100, 'CITADEL CLEARED! PLANT DOMINICAN FLAG!', '#10e890');
       }
 
-      // Victory Flag Animation & Fireworks
+      // Victory Flag Animation, Fireworks & Automatic Smoke Takeoff Sequence!
       if (inv.flag.planted) {
         inv.flag.anim = Math.min(1, inv.flag.anim + dt * 1.4);
         for (const fw of inv.fireworks) {
@@ -3831,10 +4348,19 @@
             spawnParticles(s, fw.x, fw.y, 0, -40, fw.color, 26, 4.2, 1.1);
           }
         }
-        if (inv.victoryModalTimer > 0 && !inv.freeRoam) {
+        if (inv.subPhase === 'CELEBRATE' && inv.victoryModalTimer > 0 && !inv.freeRoam) {
           inv.victoryModalTimer -= dt;
           if (inv.victoryModalTimer <= 0) {
-            triggerVictoryScreen(s);
+            inv.subPhase = 'RETURN_TAKEOFF';
+            inv.takeoffTimer = 0;
+            inv.whiteHoleActive = false;
+            inv.returnHole.active = true;
+            p.angle = -Math.PI * 0.5;
+            p.vy = -220;
+            audio.playMassDriverBoom();
+            s.shake = 12;
+            setBanner(s, '🚀 TAKING OFF! HEADING BACK TO RETURN PORTAL...', 'warn', 4.0);
+            addPopup(s, p.x, p.y - 44, '🚀 LAUNCHING BACK TO SPACE!', '#38bdf8');
           }
         }
       }
@@ -3901,7 +4427,7 @@
       const controlsLayer = document.getElementById('controlsLayer');
       const radarLbl = document.getElementById('radarLabel');
 
-      if (s.worldPhase === 'COSMIC_ZOOM') {
+      if (s.worldPhase === 'COSMIC_ZOOM' || s.worldPhase === 'OMNI_ZOOM') {
         zoomHud.classList.remove('hidden');
         if (controlsLayer) controlsLayer.style.display = 'none';
         if (radarLbl) radarLbl.style.display = 'none';
@@ -3923,9 +4449,15 @@
         massDriverControls.classList.add('hidden');
 
         if (inv) {
-          elTierLabel.textContent = inv.flag.planted
-            ? `🇩🇴 CLAIMED • ${inv.scrapCollected} SCRAP`
-            : `ALIENS ${inv.enemies.length}/${inv.totalEnemies} • SCRAP ${inv.scrapCollected}`;
+          if (inv.subPhase === 'RETURN_SEARCH' || inv.subPhase === 'RETURN_TAKEOFF') {
+            elTierLabel.textContent = inv.returnHole && inv.returnHole.discovered
+              ? '🌀 SINGULARITY FOUND'
+              : '❓ SEARCHING PORTAL';
+          } else {
+            elTierLabel.textContent = inv.flag.planted
+              ? `🇩🇴 CLAIMED • ${inv.scrapCollected} SCRAP`
+              : `ALIENS ${inv.enemies.length}/${inv.totalEnemies} • SCRAP ${inv.scrapCollected}`;
+          }
         }
 
         btnGrab.classList.add('plasma-mode');
@@ -3943,12 +4475,21 @@
 
         let prompt = '';
         if (inv) {
+          const boss = inv.enemies.find(e => e.kind === 'DREADNOUGHT');
           if (inv.subPhase === 'REENTRY') {
             prompt = 'MANUAL RE-ENTRY: STEER DOWN & CATCH WHITE HOLE METEORS • HOLD [BRAKE] TO COOL';
+          } else if (inv.subPhase === 'RETURN_TAKEOFF') {
+            prompt = '🚀 BLASTING OFF XENO-PRIME — RETURNING TO PORTAL...';
+          } else if (inv.subPhase === 'RETURN_SEARCH') {
+            prompt = (inv.returnHole && inv.returnHole.discovered)
+              ? '🌀 RETURN BLACK HOLE DETECTED! FLY INTO THE EVENT HORIZON!'
+              : '❓ WHITE HOLE VANISHED! SEARCH XENO-PRIME SPACE FOR THE HIDDEN RETURN BLACK HOLE!';
           } else if (inv.subPhase === 'FLAG_READY') {
             prompt = nearBeacon
               ? 'AT CONQUEST BEACON — TAP [PLANT 🇩🇴 FLAG] NOW!'
               : 'ALL ALIENS DEFEATED! FLY TO THE GREEN CONQUEST BEACON ON GROUND';
+          } else if (boss && boss.shield > 0) {
+            prompt = `🛡️ XENO-DREADNOUGHT SHIELD (${boss.shield}/3) — FLING WHITE HOLE METEORS [HARVEST] OR DEFLECT METEORS WITH PLASMA!`;
           } else if (inv.overchargeTimer > 0) {
             prompt = `⚡ MULTIVERSE SCRAP OVERCHARGE (${inv.overchargeTimer.toFixed(1)}s) — TRIPLE PLASMA!`;
           }
@@ -4022,8 +4563,9 @@
       const s = sim;
       if (!s) return;
 
-      if (s.worldPhase === 'COSMIC_ZOOM') {
-        drawCosmicZoom(s);
+      if (s.worldPhase === 'COSMIC_ZOOM' || s.worldPhase === 'OMNI_ZOOM') {
+        if (s.worldPhase === 'COSMIC_ZOOM') drawCosmicZoom(s);
+        else drawOmniZoom(s);
         if (s.flashAlpha > 0) {
           ctx.fillStyle = s.flashColor;
           ctx.globalAlpha = s.flashAlpha;
@@ -4356,6 +4898,27 @@
         ctx.restore();
       }
 
+      // Live Orbiting Accretion Disk Matter (fed by swallowed debris, asteroids & capsules!)
+      if (bh.accretionParticles && bh.accretionParticles.length) {
+        ctx.save();
+        ctx.rotate(0.28);
+        for (const ap of bh.accretionParticles) {
+          const px = Math.cos(ap.ang) * ap.r;
+          const py = Math.sin(ap.ang) * ap.r * 0.34;
+          const tx = Math.cos(ap.ang - 0.14) * ap.r;
+          const ty = Math.sin(ap.ang - 0.14) * ap.r * 0.34;
+          ctx.globalAlpha = clamp(ap.alpha * Math.min(1, ap.life / 2), 0.15, 1);
+          ctx.strokeStyle = ap.color;
+          ctx.lineWidth = ap.size;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
       // Photon Sphere Halo & Pitch-Black Event Horizon
       const photonGrad = ctx.createRadialGradient(0, 0, bh.horizonR * 0.85, 0, 0, bh.horizonR * 1.48);
       photonGrad.addColorStop(0, '#000000');
@@ -4639,6 +5202,17 @@
     }
 
     function drawAsteroid(a, s) {
+      if (a.slingshotBoosted && a.trail && a.trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(a.trail[0].x, a.trail[0].y);
+        for (const pt of a.trail) ctx.lineTo(pt.x, pt.y);
+        ctx.lineTo(a.x, a.y);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.translate(a.x, a.y);
       applyTidalDeform(ctx, a.x, a.y, s.blackHole);
@@ -4874,11 +5448,13 @@
         ctx.restore();
       }
 
-      // NASA Tug-Robot Chassis (with real-time tidal spaghettification in Orbital phase!)
+      // NASA Tug-Robot Chassis (with real-time tidal spaghettification near Black Holes!)
       ctx.save();
       ctx.translate(p.x, p.y);
       if (!inInvasion) {
         applyTidalDeform(ctx, p.x, p.y, s.blackHole);
+      } else if (inv && inv.subPhase === 'RETURN_SEARCH' && inv.returnHole && inv.returnHole.active) {
+        applyTidalDeform(ctx, p.x, p.y, { x: inv.returnHole.x, y: inv.returnHole.y, pullR: 360, horizonR: inv.returnHole.r });
       }
       if (inInvasion && p.invuln > 0 && Math.floor(s.time * 18) % 2 === 0) {
         ctx.globalAlpha = 0.45;
@@ -4923,16 +5499,59 @@
       ctx.stroke();
 
       ctx.restore();
+
+      // "?" Question Mark Bubble when the White Hole portal vanishes!
+      if (p.questionTimer > 0) {
+        const bob = Math.sin(s.time * 8) * 4;
+        const bx = p.x + 28;
+        const by = p.y - 44 + bob;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p.questionTimer * 1.4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(bx, by, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Speech tail
+        ctx.beginPath();
+        ctx.moveTo(bx - 10, by + 13);
+        ctx.lineTo(bx - 18, by + 22);
+        ctx.lineTo(bx - 2, by + 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.font = '900 22px sans-serif';
+        ctx.fillStyle = '#fde047';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', bx, by + 1);
+        ctx.restore();
+      }
     }
 
     function drawProjectile(pr, s) {
+      if (pr.trail && pr.trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = pr.slingshotBoosted ? 'rgba(253, 224, 71, 0.78)' : 'rgba(0, 240, 255, 0.35)';
+        ctx.lineWidth = pr.slingshotBoosted ? 6 : 3.5;
+        ctx.beginPath();
+        ctx.moveTo(pr.trail[0].x, pr.trail[0].y);
+        for (const pt of pr.trail) ctx.lineTo(pt.x, pt.y);
+        ctx.lineTo(pr.x, pr.y);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.translate(pr.x, pr.y);
       if (s && s.blackHole) applyTidalDeform(ctx, pr.x, pr.y, s.blackHole);
       ctx.rotate(pr.angle);
 
       // Relativistic shock cone
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.fillStyle = pr.slingshotBoosted ? 'rgba(253, 224, 71, 0.45)' : 'rgba(0, 240, 255, 0.35)';
       ctx.beginPath();
       ctx.moveTo(pr.r + 12, 0);
       ctx.lineTo(-pr.r * 2.2, -pr.r * 1.1);
@@ -4942,7 +5561,7 @@
 
       // Containment capsule shell
       ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#00f0ff';
+      ctx.strokeStyle = pr.slingshotBoosted ? '#fde047' : '#00f0ff';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(0, 0, pr.r, 0, Math.PI * 2);
@@ -4988,13 +5607,46 @@
       return 1;
     }
 
+    function drawObservableWeb(nodes, rimColor, fillTop, fillBot, lw) {
+      const obsBg = ctx.createRadialGradient(0, 0, 18, 0, 0, 244);
+      obsBg.addColorStop(0, fillTop);
+      obsBg.addColorStop(0.75, fillBot);
+      obsBg.addColorStop(0.95, 'rgba(251, 191, 36, 0.22)');
+      obsBg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = obsBg;
+      ctx.beginPath(); ctx.arc(0, 0, 244, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = rimColor === '#38bdf8' ? 'rgba(125, 211, 252, 0.34)' : 'rgba(244, 114, 182, 0.34)';
+      ctx.lineWidth = lw;
+      for (let i = 0; i < nodes.length; i++) {
+        const o1 = nodes[i];
+        const o2 = nodes[(i + 7) % nodes.length];
+        const o3 = nodes[(i + 19) % nodes.length];
+        ctx.beginPath();
+        if (Math.hypot(o1.x - o2.x, o1.y - o2.y) < 120) {
+          ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y);
+        }
+        if (Math.hypot(o1.x - o3.x, o1.y - o3.y) < 120) {
+          ctx.moveTo(o1.x, o1.y); ctx.lineTo(o3.x, o3.y);
+        }
+        ctx.stroke();
+      }
+      for (const on of nodes) {
+        ctx.fillStyle = on.hue;
+        ctx.beginPath(); ctx.arc(on.x, on.y, on.s, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(0, 0, 240, 0, Math.PI * 2); ctx.stroke();
+    }
+
     function drawCosmicZoom(s) {
       const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
       const cx = viewW * 0.5;
       const cy = viewH * 0.5;
       const cd = s.cosmicData;
 
-      // Background cosmos shifts from deep void -> purple cluster -> crimson-indigo Xeno-Prime
+      // Background cosmos shifts from deep void -> multiverse branes -> crimson-indigo Xeno-Prime
       const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(viewW, viewH) * 0.85);
       if (u < 0.68) {
         bg.addColorStop(0, '#0b1026');
@@ -5011,22 +5663,21 @@
       // Background stars subtly parallaxed
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < 95; i++) {
-        const sx = ((i * 197 + u * 260) % viewW);
-        const sy = ((i * 313 + u * 120) % viewH);
+        const sx = ((i * 197 + u * 340) % viewW);
+        const sy = ((i * 313 + u * 160) % viewH);
         ctx.globalAlpha = 0.25 + (i % 5) * 0.12;
         ctx.fillRect(sx, sy, 1.5, 1.5);
       }
       ctx.globalAlpha = 1;
 
-      // Layer 0 (0.00 -> 0.14): Shrinking Solar System & Black Hole
-      const a0 = alphaWindow(u, -0.05, 0.01, 0.08, 0.14);
+      // Layer 0 (0.00 -> 0.11): Shrinking Solar System & Black Hole
+      const a0 = alphaWindow(u, -0.05, 0.01, 0.06, 0.11);
       if (a0 > 0.01) {
-        const sc0 = Math.pow(0.05, clamp(u / 0.14, 0, 1));
+        const sc0 = Math.pow(0.05, clamp(u / 0.11, 0, 1));
         ctx.save();
         ctx.globalAlpha = a0;
         ctx.translate(cx, cy);
         ctx.scale(sc0, sc0);
-        // Sun & orbits shrinking away
         ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
         ctx.lineWidth = 4 / sc0;
         ctx.beginPath(); ctx.arc(-420, 80, 300, 0, Math.PI * 2); ctx.stroke();
@@ -5035,7 +5686,6 @@
         ctx.beginPath(); ctx.arc(-420, 80, 95, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(-720, 260, 140, 0, Math.PI * 2); ctx.fill();
-        // Black hole at center
         ctx.fillStyle = '#000';
         ctx.strokeStyle = '#f97316';
         ctx.lineWidth = 10;
@@ -5043,17 +5693,16 @@
         ctx.restore();
       }
 
-      // Layer 1 (0.08 -> 0.25): Solar System Cluster (featuring Alpha Centauri binary)
-      const a1 = alphaWindow(u, 0.08, 0.13, 0.19, 0.25);
+      // Layer 1 (0.07 -> 0.22): Solar System Cluster (featuring Alpha Centauri binary)
+      const a1 = alphaWindow(u, 0.07, 0.11, 0.17, 0.22);
       if (a1 > 0.01) {
-        const t1 = clamp((u - 0.08) / 0.17, 0, 1);
+        const t1 = clamp((u - 0.07) / 0.15, 0, 1);
         const sc1 = 1.65 * Math.pow(0.24, t1);
         ctx.save();
         ctx.globalAlpha = a1;
         ctx.translate(cx, cy);
         ctx.scale(sc1, sc1);
 
-        // Distance guide line from Our Solar System to Alpha Centauri
         const alphaStar = cd.solarNeighbors[0];
         ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
         ctx.lineWidth = 1.4 / Math.max(0.35, sc1);
@@ -5064,7 +5713,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Our Solar System beacon at origin
         const sunGlow = ctx.createRadialGradient(0, 0, 1, 0, 0, 24);
         sunGlow.addColorStop(0, '#ffffff');
         sunGlow.addColorStop(0.35, '#fbbf24');
@@ -5076,7 +5724,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('OUR SOLAR SYSTEM', 0, 28);
 
-        // Neighboring stars & Alpha Centauri binary pair
         for (const st of cd.solarNeighbors) {
           if (st.isAlpha) {
             const binAng = s.time * 2.2;
@@ -5124,17 +5771,16 @@
         ctx.restore();
       }
 
-      // Layer 2 (0.20 -> 0.40): Milky Way Spiral Galaxy + Noticeably Moving Andromeda (M31)
-      const a2 = alphaWindow(u, 0.20, 0.26, 0.33, 0.40);
+      // Layer 2 (0.17 -> 0.35): Milky Way Spiral Galaxy + Noticeably Moving Andromeda (M31)
+      const a2 = alphaWindow(u, 0.17, 0.22, 0.29, 0.35);
       if (a2 > 0.01) {
-        const t2 = clamp((u - 0.20) / 0.20, 0, 1);
+        const t2 = clamp((u - 0.17) / 0.18, 0, 1);
         const sc2 = 1.95 * Math.pow(0.14, t2);
         ctx.save();
         ctx.globalAlpha = a2;
         ctx.translate(cx, cy);
         ctx.scale(sc2, sc2);
 
-        // Milky Way at center
         ctx.save();
         ctx.scale(1, 0.72);
         ctx.rotate(s.time * 0.18);
@@ -5144,7 +5790,6 @@
         galGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = galGlow;
         ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI * 2); ctx.fill();
-
         for (const st of cd.galaxyArms) {
           ctx.fillStyle = st.hue;
           ctx.beginPath();
@@ -5153,16 +5798,14 @@
         }
         ctx.restore();
 
-        // Andromeda (M31) visibly gliding closer toward the Milky Way!
         const startAx = 460;
         const startAy = -270;
-        const endAx = 290;
-        const endAy = -155;
+        const endAx = 285;
+        const endAy = -150;
         const moveMix = clamp(t2 * 1.15, 0, 1);
         const androX = startAx + (endAx - startAx) * moveMix;
         const androY = startAy + (endAy - startAy) * moveMix;
 
-        // Subtle motion trail behind Andromeda so movement stands out clearly
         const trailGrad = ctx.createLinearGradient(startAx + 40, startAy + 24, androX, androY);
         trailGrad.addColorStop(0, 'rgba(196, 181, 253, 0)');
         trailGrad.addColorStop(1, 'rgba(196, 181, 253, 0.65)');
@@ -5186,7 +5829,6 @@
         andGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = andGlow;
         ctx.beginPath(); ctx.arc(0, 0, 160, 0, Math.PI * 2); ctx.fill();
-
         for (const st of cd.andromedaArms) {
           ctx.fillStyle = st.hue;
           ctx.beginPath();
@@ -5195,46 +5837,38 @@
         }
         ctx.restore();
 
-        // Motion arrow pointing from Andromeda toward Milky Way
         const dirAngle = Math.atan2(-androY, -androX);
-        const arrowStart = 88;
-        const arrowEnd = 132;
         ctx.strokeStyle = '#e9d5ff';
         ctx.lineWidth = 2 / Math.max(0.35, sc2);
         ctx.beginPath();
-        ctx.moveTo(androX + Math.cos(dirAngle) * arrowStart, androY + Math.sin(dirAngle) * arrowStart);
-        ctx.lineTo(androX + Math.cos(dirAngle) * arrowEnd, androY + Math.sin(dirAngle) * arrowEnd);
+        ctx.moveTo(androX + Math.cos(dirAngle) * 88, androY + Math.sin(dirAngle) * 88);
+        ctx.lineTo(androX + Math.cos(dirAngle) * 132, androY + Math.sin(dirAngle) * 132);
         ctx.stroke();
-
         ctx.restore();
 
-        if (u > 0.22 && u < 0.38) {
+        if (u > 0.19 && u < 0.34) {
           ctx.save();
           ctx.globalAlpha = a2;
           ctx.font = '800 11px ui-monospace, monospace';
           ctx.fillStyle = '#7dd3fc';
           ctx.textAlign = 'center';
           ctx.fillText('MILKY WAY GALAXY', cx, cy + 120);
-
-          const scrAx = cx + androX * sc2;
-          const scrAy = cy + androY * sc2;
           ctx.fillStyle = '#e9d5ff';
-          ctx.fillText('ANDROMEDA (M31) ↙ 110 km/s', scrAx, scrAy - Math.max(36, 75 * sc2));
+          ctx.fillText('ANDROMEDA (M31) ↙ 110 km/s', cx + androX * sc2, cy + androY * sc2 - Math.max(36, 75 * sc2));
           ctx.restore();
         }
       }
 
-      // Layer 3 (0.34 -> 0.51): Galaxy Cluster (Local Group & Neighboring Galaxies)
-      const a3 = alphaWindow(u, 0.34, 0.39, 0.45, 0.51);
+      // Layer 3 (0.30 -> 0.46): Galaxy Cluster (Local Group)
+      const a3 = alphaWindow(u, 0.30, 0.35, 0.41, 0.46);
       if (a3 > 0.01) {
-        const t3 = clamp((u - 0.34) / 0.17, 0, 1);
+        const t3 = clamp((u - 0.30) / 0.16, 0, 1);
         const sc3 = 2.0 * Math.pow(0.26, t3);
         ctx.save();
         ctx.globalAlpha = a3;
         ctx.translate(cx, cy);
         ctx.scale(sc3, sc3);
 
-        // Soft cluster dark-matter gravitational halo
         const clHalo = ctx.createRadialGradient(0, 0, 20, 0, 0, 320);
         clHalo.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
         clHalo.addColorStop(0.5, 'rgba(168, 85, 247, 0.08)');
@@ -5255,7 +5889,6 @@
           ctx.ellipse(0, 0, g.rx, g.ry, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
-
           if (g.label) {
             ctx.font = '800 9px ui-monospace, monospace';
             ctx.fillStyle = '#cbd5e1';
@@ -5264,7 +5897,6 @@
           }
         }
         ctx.restore();
-
         ctx.save();
         ctx.globalAlpha = a3 * 0.9;
         ctx.font = '800 11px ui-monospace, monospace';
@@ -5274,10 +5906,10 @@
         ctx.restore();
       }
 
-      // Layer 4 (0.46 -> 0.63): Laniakea Supercluster & Cosmic Filaments
-      const a4 = alphaWindow(u, 0.46, 0.51, 0.57, 0.63);
+      // Layer 4 (0.41 -> 0.57): Laniakea Supercluster
+      const a4 = alphaWindow(u, 0.41, 0.46, 0.52, 0.57);
       if (a4 > 0.01) {
-        const t4 = clamp((u - 0.46) / 0.17, 0, 1);
+        const t4 = clamp((u - 0.41) / 0.16, 0, 1);
         const sc4 = 1.9 * Math.pow(0.22, t4);
         ctx.save();
         ctx.globalAlpha = a4;
@@ -5306,7 +5938,6 @@
           ctx.fill();
         }
         ctx.restore();
-
         ctx.save();
         ctx.globalAlpha = a4 * 0.92;
         ctx.font = '800 11px ui-monospace, monospace';
@@ -5316,51 +5947,16 @@
         ctx.restore();
       }
 
-      // Layer 5 (0.58 -> 0.75): The Observable Universe Sphere (Cosmic Horizon)
-      const a5 = alphaWindow(u, 0.58, 0.63, 0.69, 0.75);
+      // Layer 5 (0.52 -> 0.67): Observable Universe Sphere shrinking smoothly into OUR UNIVERSE bubble inside the Multiverse!
+      const a5 = alphaWindow(u, 0.52, 0.57, 0.63, 0.67);
       if (a5 > 0.01) {
-        const t5 = clamp((u - 0.58) / 0.17, 0, 1);
-        const sc5 = 1.65 * Math.pow(0.18, t5);
+        const t5 = clamp((u - 0.52) / 0.15, 0, 1);
+        const sc5 = 1.65 * Math.pow(0.108, t5); // At end, 240 * sc5 === 95 * 0.45 (exact Multiverse sphere size!)
         ctx.save();
         ctx.globalAlpha = a5;
         ctx.translate(cx, cy);
         ctx.scale(sc5, sc5);
-
-        // Cosmic Sphere Interior & Horizon Glow
-        const obsBg = ctx.createRadialGradient(0, 0, 20, 0, 0, 245);
-        obsBg.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-        obsBg.addColorStop(0.75, 'rgba(30, 58, 138, 0.34)');
-        obsBg.addColorStop(0.95, 'rgba(251, 191, 36, 0.25)');
-        obsBg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = obsBg;
-        ctx.beginPath(); ctx.arc(0, 0, 245, 0, Math.PI * 2); ctx.fill();
-
-        // Cosmic web filaments inside the Observable Universe sphere
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.26)';
-        ctx.lineWidth = 1.1 / Math.max(0.35, sc5);
-        for (let i = 0; i < cd.observableNodes.length; i++) {
-          const o1 = cd.observableNodes[i];
-          const o2 = cd.observableNodes[(i + 7) % cd.observableNodes.length];
-          const o3 = cd.observableNodes[(i + 19) % cd.observableNodes.length];
-          ctx.beginPath();
-          if (Math.hypot(o1.x - o2.x, o1.y - o2.y) < 120) {
-            ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y);
-          }
-          if (Math.hypot(o1.x - o3.x, o1.y - o3.y) < 120) {
-            ctx.moveTo(o1.x, o1.y); ctx.lineTo(o3.x, o3.y);
-          }
-          ctx.stroke();
-        }
-        for (const on of cd.observableNodes) {
-          ctx.fillStyle = on.hue;
-          ctx.beginPath(); ctx.arc(on.x, on.y, on.s, 0, Math.PI * 2); ctx.fill();
-        }
-
-        // Glowing CMB Cosmic Horizon Ring
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3.2 / Math.max(0.35, sc5);
-        ctx.beginPath(); ctx.arc(0, 0, 240, 0, Math.PI * 2); ctx.stroke();
-
+        drawObservableWeb(cd.observableNodes, '#38bdf8', 'rgba(56, 189, 248, 0.28)', 'rgba(30, 58, 138, 0.34)', 1.2 / Math.max(0.25, sc5));
         ctx.restore();
 
         ctx.save();
@@ -5368,18 +5964,18 @@
         ctx.font = '800 11px ui-monospace, monospace';
         ctx.fillStyle = '#7dd3fc';
         ctx.textAlign = 'center';
-        ctx.fillText('OBSERVABLE UNIVERSE (93 Gly)', cx, cy + Math.max(58, 255 * sc5));
+        ctx.fillText('OBSERVABLE UNIVERSE (93 Gly)', cx, cy + Math.max(54, 255 * sc5));
         ctx.restore();
       }
 
-      // Layer 6 (0.69 -> 0.91): THE MULTIVERSE (Parallel Universe Bubbles & Brane Pan)
-      const a6 = alphaWindow(u, 0.69, 0.74, 0.85, 0.91);
+      // Layer 6 (0.64 -> 0.84): THE MULTIVERSE (keeps Observable Universe cosmic web visibly preserved INSIDE "OUR UNIVERSE"!)
+      const a6 = alphaWindow(u, 0.64, 0.67, 0.78, 0.84);
       if (a6 > 0.01) {
-        const panT = clamp((u - 0.74) / 0.12, 0, 1);
+        const panT = clamp((u - 0.67) / 0.11, 0, 1);
         const easePan = panT * panT * (3 - 2 * panT);
         const focusX = 340 * easePan;
         const focusY = -180 * easePan;
-        const sc6 = u < 0.82 ? (0.45 + easePan * 0.35) : (0.8 + ((u - 0.82) / 0.09) * 4.2);
+        const sc6 = u < 0.77 ? (0.45 + easePan * 0.42) : (0.87 + ((u - 0.77) / 0.07) * 4.5);
 
         ctx.save();
         ctx.globalAlpha = a6;
@@ -5388,52 +5984,196 @@
         ctx.translate(-focusX, -focusY);
 
         for (const uv of cd.universes) {
-          const g = ctx.createRadialGradient(uv.x - uv.r * 0.28, uv.y - uv.r * 0.28, uv.r * 0.1, uv.x, uv.y, uv.r);
-          g.addColorStop(0, uv.c1);
-          g.addColorStop(0.65, uv.c2);
-          g.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(uv.x, uv.y, uv.r, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = uv.isTarget ? '#fb7185' : (uv.isHome ? '#38bdf8' : 'rgba(255,255,255,0.35)');
-          ctx.lineWidth = uv.isTarget ? 4 / Math.max(1, sc6 * 0.4) : 1.5;
-          ctx.stroke();
+          if (uv.isHome || uv.isTarget) {
+            ctx.save();
+            ctx.translate(uv.x, uv.y);
+            ctx.scale(uv.r / 240, uv.r / 240);
+            if (uv.isHome) {
+              drawObservableWeb(cd.observableNodes, '#38bdf8', 'rgba(56, 189, 248, 0.30)', 'rgba(15, 23, 42, 0.86)', 1.4);
+            } else {
+              drawObservableWeb(cd.xenoObservableNodes, '#fb7185', 'rgba(244, 63, 94, 0.32)', 'rgba(76, 5, 25, 0.86)', 1.4);
+            }
+            ctx.restore();
+          } else {
+            const g = ctx.createRadialGradient(uv.x - uv.r * 0.28, uv.y - uv.r * 0.28, uv.r * 0.1, uv.x, uv.y, uv.r);
+            g.addColorStop(0, uv.c1);
+            g.addColorStop(0.65, uv.c2);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(uv.x, uv.y, uv.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
 
           if (uv.isHome || uv.isTarget) {
             ctx.font = '800 13px ui-monospace, monospace';
             ctx.fillStyle = uv.isTarget ? '#fecdd3' : '#bae6fd';
             ctx.textAlign = 'center';
-            ctx.fillText(uv.label, uv.x, uv.y + uv.r + 20);
+            ctx.fillText(uv.label, uv.x, uv.y + uv.r + 22);
           }
         }
         ctx.restore();
       }
 
-      // Layer 7 (0.84 -> 0.96): Diving into Rival Universe Xeno-Prime Galaxy
-      const a7 = alphaWindow(u, 0.84, 0.88, 0.93, 0.97);
-      if (a7 > 0.01) {
-        const t7 = clamp((u - 0.84) / 0.13, 0, 1);
-        const sc7 = 0.22 + t7 * 2.5;
-        ctx.save();
-        ctx.globalAlpha = a7;
-        ctx.translate(cx, cy);
-        ctx.scale(sc7, sc7 * 0.78);
-        ctx.rotate(-s.time * 0.25);
-        for (const st of cd.galaxyArms) {
-          ctx.fillStyle = st.r < 90 ? '#fda4af' : '#c084fc';
-          ctx.beginPath();
-          ctx.arc(Math.cos(st.ang) * st.r, Math.sin(st.ang) * st.r, st.size * 1.15, 0, Math.PI * 2);
-          ctx.fill();
+      // Layer 7 (0.80 -> 0.98): FAST ~5x FLUID REVERSE ZOOM-IN THROUGH RIVAL ALIEN UNIVERSE (XENO-PRIME)
+      if (u >= 0.79 && u <= 0.99) {
+        const wt = clamp((u - 0.80) / 0.18, 0, 1);
+
+        // 7a. Xeno-Sphere Observable (zooming in)
+        const ax0 = alphaWindow(wt, 0.00, 0.05, 0.18, 0.28);
+        if (ax0 > 0.01) {
+          const sx0 = 0.55 * Math.pow(4.6, clamp(wt / 0.28, 0, 1));
+          ctx.save();
+          ctx.globalAlpha = ax0;
+          ctx.translate(cx, cy);
+          ctx.scale(sx0, sx0);
+          drawObservableWeb(cd.xenoObservableNodes, '#fb7185', 'rgba(244, 63, 94, 0.30)', 'rgba(76, 5, 25, 0.72)', 1.3);
+          ctx.restore();
         }
-        ctx.restore();
+
+        // 7b. Zorgon-9 Alien Supercluster Filaments (zooming in)
+        const ax1 = alphaWindow(wt, 0.16, 0.24, 0.38, 0.48);
+        if (ax1 > 0.01) {
+          const lx1 = clamp((wt - 0.16) / 0.32, 0, 1);
+          const sx1 = 0.35 * Math.pow(6.2, lx1);
+          ctx.save();
+          ctx.globalAlpha = ax1;
+          ctx.translate(cx, cy);
+          ctx.scale(sx1, sx1);
+          ctx.strokeStyle = 'rgba(232, 121, 249, 0.45)';
+          ctx.lineWidth = 2.2 / Math.max(0.4, sx1);
+          for (let i = 0; i < cd.xenoSuperNodes.length; i++) {
+            const n1 = cd.xenoSuperNodes[i];
+            const n2 = cd.xenoSuperNodes[(i + 4) % cd.xenoSuperNodes.length];
+            const n3 = cd.xenoSuperNodes[(i + 9) % cd.xenoSuperNodes.length];
+            ctx.beginPath();
+            ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+            ctx.moveTo(n1.x, n1.y); ctx.lineTo(n3.x, n3.y);
+            ctx.stroke();
+          }
+          for (const n of cd.xenoSuperNodes) {
+            const ng = ctx.createRadialGradient(n.x, n.y, 1, n.x, n.y, n.r * 3.5);
+            ng.addColorStop(0, '#ffffff');
+            ng.addColorStop(0.4, n.hue);
+            ng.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = ng;
+            ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 3.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 7c. Kryllian Nexus Alien Galaxy Cluster (zooming in)
+        const ax2 = alphaWindow(wt, 0.36, 0.45, 0.57, 0.67);
+        if (ax2 > 0.01) {
+          const lx2 = clamp((wt - 0.36) / 0.31, 0, 1);
+          const sx2 = 0.38 * Math.pow(6.0, lx2);
+          ctx.save();
+          ctx.globalAlpha = ax2;
+          ctx.translate(cx, cy);
+          ctx.scale(sx2, sx2);
+          for (const g of cd.xenoClusterGalaxies) {
+            ctx.save();
+            ctx.translate(g.x, g.y);
+            ctx.rotate(g.tilt - s.time * 0.14);
+            const gg = ctx.createRadialGradient(0, 0, 1, 0, 0, g.rx);
+            gg.addColorStop(0, g.c2);
+            gg.addColorStop(0.45, g.c1);
+            gg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gg;
+            ctx.beginPath(); ctx.ellipse(0, 0, g.rx, g.ry, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            if (g.label) {
+              ctx.font = '800 9px ui-monospace, monospace';
+              ctx.fillStyle = '#fbcfe8';
+              ctx.textAlign = 'center';
+              ctx.fillText(g.label, g.x, g.y + g.ry + 12);
+            }
+          }
+          ctx.restore();
+        }
+
+        // 7d. Kronos-Vortex & Moving Twin Alien Galaxy Vexar-M7 (zooming in)
+        const ax3 = alphaWindow(wt, 0.56, 0.64, 0.77, 0.87);
+        if (ax3 > 0.01) {
+          const lx3 = clamp((wt - 0.56) / 0.31, 0, 1);
+          const sx3 = 0.34 * Math.pow(6.8, lx3);
+          ctx.save();
+          ctx.globalAlpha = ax3;
+          ctx.translate(cx, cy);
+          ctx.scale(sx3, sx3);
+
+          ctx.save();
+          ctx.scale(1, 0.72);
+          ctx.rotate(-s.time * 0.35);
+          const xg = ctx.createRadialGradient(0, 0, 6, 0, 0, 210);
+          xg.addColorStop(0, 'rgba(253, 164, 175, 0.95)');
+          xg.addColorStop(0.4, 'rgba(232, 121, 249, 0.36)');
+          xg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = xg;
+          ctx.beginPath(); ctx.arc(0, 0, 210, 0, Math.PI * 2); ctx.fill();
+          for (const st of cd.xenoGalaxyArms) {
+            ctx.fillStyle = st.hue;
+            ctx.beginPath();
+            ctx.arc(Math.cos(st.ang) * st.r, Math.sin(st.ang) * st.r, st.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Companion alien spiral Vexar-M7 gliding outward as we dive in
+          const vx = 250 + lx3 * 160;
+          const vy = -140 - lx3 * 85;
+          ctx.save();
+          ctx.translate(vx, vy);
+          ctx.scale(0.45, 0.25);
+          ctx.rotate(s.time * 0.4);
+          for (const st of cd.xenoGalaxyArms) {
+            ctx.fillStyle = '#34d399';
+            ctx.beginPath();
+            ctx.arc(Math.cos(st.ang) * st.r, Math.sin(st.ang) * st.r, st.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.restore();
+        }
+
+        // 7e. Pyro-Vega Binary Star Cluster (zooming in fast)
+        const ax4 = alphaWindow(wt, 0.74, 0.81, 0.91, 1.0);
+        if (ax4 > 0.01) {
+          const lx4 = clamp((wt - 0.74) / 0.26, 0, 1);
+          const sx4 = 0.42 * Math.pow(5.5, lx4);
+          ctx.save();
+          ctx.globalAlpha = ax4;
+          ctx.translate(cx, cy);
+          ctx.scale(sx4, sx4);
+          for (const st of cd.xenoNeighbors) {
+            if (st.isBinary) {
+              const ba = s.time * 3.8;
+              ctx.fillStyle = '#f43f5e';
+              ctx.beginPath(); ctx.arc(st.x + Math.cos(ba) * 6, st.y + Math.sin(ba) * 6, 5.2, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath(); ctx.arc(st.x - Math.cos(ba) * 6, st.y - Math.sin(ba) * 6, 4.2, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.fillStyle = st.c1;
+              ctx.beginPath(); ctx.arc(st.x, st.y, st.r * 1.4, 0, Math.PI * 2); ctx.fill();
+            }
+            if (st.label) {
+              ctx.font = '800 9px ui-monospace, monospace';
+              ctx.fillStyle = '#fde68a';
+              ctx.textAlign = 'center';
+              ctx.fillText(st.label, st.x, st.y - 12);
+            }
+          }
+          ctx.restore();
+        }
       }
 
-      // Layer 8 (0.91 -> 1.00): Alien Planet Homeworld + Blazing Mini White Hole Outside
-      const a8 = alphaWindow(u, 0.91, 0.95, 1.0, 1.05);
+      // Layer 8 (0.93 -> 1.00): Alien Planet Homeworld + Blazing Mini White Hole Outside
+      const a8 = alphaWindow(u, 0.93, 0.96, 1.0, 1.05);
       if (a8 > 0.01) {
-        const t8 = clamp((u - 0.91) / 0.09, 0, 1);
+        const t8 = clamp((u - 0.93) / 0.07, 0, 1);
         ctx.save();
         ctx.globalAlpha = a8;
         const planetY = viewH + 260 - t8 * 340;
@@ -5444,7 +6184,6 @@
         ctx.fillStyle = pGrad;
         ctx.beginPath(); ctx.arc(cx, planetY, 440, 0, Math.PI * 2); ctx.fill();
 
-        // Blazing Mini White Hole outside the alien planet!
         const whY = viewH * 0.28;
         const whR = 14 + t8 * 34;
         const whG = ctx.createRadialGradient(cx, whY, 2, cx, whY, whR * 2.5);
@@ -5458,10 +6197,258 @@
       }
     }
 
+    function drawOmniZoom(s) {
+      const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
+      const cx = viewW * 0.5;
+      const cy = viewH * 0.5;
+      const cd = s.cosmicData;
+
+      // Rich cosmic backdrop evolving from Xeno-Prime -> Multiverse -> Golden-Violet Omniverse -> Home Blue Earth
+      const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(viewW, viewH) * 0.9);
+      if (u < 0.26) {
+        bg.addColorStop(0, '#1e092e');
+        bg.addColorStop(0.6, '#09071a');
+        bg.addColorStop(1, '#020208');
+      } else if (u < 0.70) {
+        bg.addColorStop(0, '#2e1065');
+        bg.addColorStop(0.45, '#170a2e');
+        bg.addColorStop(1, '#03020a');
+      } else {
+        bg.addColorStop(0, '#0c234a');
+        bg.addColorStop(0.55, '#040a1c');
+        bg.addColorStop(1, '#01030a');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Warp speed streaks during Ultra-Fast Return Dive (u > 0.62)
+      if (u > 0.62) {
+        const warpT = clamp((u - 0.62) / 0.38, 0, 1);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 36; i++) {
+          const ang = (i / 36) * Math.PI * 2 + s.time * 0.15;
+          const r0 = 70 + ((i * 53 + u * 1800) % 240);
+          const len = 35 + warpT * 95;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+          ctx.lineTo(Math.cos(ang) * (r0 + len), Math.sin(ang) * (r0 + len));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 1. Exiting Xeno-Prime -> Multiverse (0.00 -> 0.15)
+      const o0 = alphaWindow(u, -0.02, 0.02, 0.10, 0.15);
+      if (o0 > 0.01) {
+        const sc = 0.85 * Math.pow(0.18, clamp(u / 0.15, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = o0;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        for (const uv of cd.universes) {
+          ctx.save();
+          ctx.translate(uv.x - 340, uv.y + 180);
+          if (uv.isHome || uv.isTarget) {
+            ctx.scale(uv.r / 240, uv.r / 240);
+            drawObservableWeb(uv.isHome ? cd.observableNodes : cd.xenoObservableNodes, uv.isHome ? '#38bdf8' : '#fb7185', 'rgba(56,189,248,0.22)', 'rgba(15,23,42,0.85)', 1.5);
+          } else {
+            ctx.fillStyle = uv.c1;
+            ctx.beginPath(); ctx.arc(0, 0, uv.r, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 2. THE MEGAVERSE (0.10 -> 0.30 outbound, AND 0.68 -> 0.77 ultra-fast dive)
+      const o1Out = alphaWindow(u, 0.10, 0.15, 0.24, 0.30);
+      const o1In = alphaWindow(u, 0.67, 0.71, 0.75, 0.79);
+      const o1 = Math.max(o1Out, o1In);
+      if (o1 > 0.01) {
+        const sc = o1In > o1Out
+          ? 0.26 * Math.pow(9.5, clamp((u - 0.67) / 0.12, 0, 1))
+          : 1.55 * Math.pow(0.22, clamp((u - 0.10) / 0.20, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = o1;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.38)';
+        ctx.lineWidth = 2.2 / Math.max(0.35, sc);
+        for (let i = 1; i < cd.megaverseClusters.length; i++) {
+          const mc = cd.megaverseClusters[i];
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(mc.x, mc.y);
+          ctx.stroke();
+        }
+        for (const mc of cd.megaverseClusters) {
+          const mg = ctx.createRadialGradient(mc.x, mc.y, 4, mc.x, mc.y, mc.r);
+          mg.addColorStop(0, '#ffffff');
+          mg.addColorStop(0.45, mc.hue);
+          mg.addColorStop(1, 'rgba(15, 23, 42, 0.9)');
+          ctx.fillStyle = mg;
+          ctx.beginPath(); ctx.arc(mc.x, mc.y, mc.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = mc.hue;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (mc.label) {
+            ctx.font = '800 10px ui-monospace, monospace';
+            ctx.fillStyle = '#e0f2fe';
+            ctx.textAlign = 'center';
+            ctx.fillText(mc.label, mc.x, mc.y + mc.r + 14);
+          }
+        }
+        ctx.restore();
+      }
+
+      // 3. THE XENOVERSE (0.24 -> 0.47 outbound, AND 0.63 -> 0.72 ultra-fast dive)
+      const o2Out = alphaWindow(u, 0.24, 0.30, 0.40, 0.47);
+      const o2In = alphaWindow(u, 0.63, 0.66, 0.70, 0.74);
+      const o2 = Math.max(o2Out, o2In);
+      if (o2 > 0.01) {
+        const sc = o2In > o2Out
+          ? 0.28 * Math.pow(8.5, clamp((u - 0.63) / 0.11, 0, 1))
+          : 1.5 * Math.pow(0.24, clamp((u - 0.24) / 0.23, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = o2;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        for (const xn of cd.xenoverseNodes) {
+          ctx.save();
+          ctx.translate(xn.x, xn.y);
+          ctx.rotate(s.time * 0.45 + xn.sides);
+          ctx.strokeStyle = xn.hue;
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.24)';
+          ctx.lineWidth = 2.4 / Math.max(0.35, sc);
+          ctx.beginPath();
+          for (let k = 0; k < xn.sides; k++) {
+            const ang = (k / xn.sides) * Math.PI * 2;
+            const px = Math.cos(ang) * xn.r;
+            const py = Math.sin(ang) * xn.r;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 4. THE OMNIVERSE COSMIC APEX (0.41 -> 0.67)
+      const o3 = alphaWindow(u, 0.41, 0.48, 0.60, 0.68);
+      if (o3 > 0.01) {
+        const tApex = clamp((u - 0.41) / 0.27, 0, 1);
+        const sc = tApex < 0.72
+          ? (1.35 - tApex * 0.55)
+          : (0.95 + ((tApex - 0.72) / 0.28) * 5.2);
+        ctx.save();
+        ctx.globalAlpha = o3;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+
+        const omGlow = ctx.createRadialGradient(0, 0, 12, 0, 0, 260);
+        omGlow.addColorStop(0, '#ffffff');
+        omGlow.addColorStop(0.25, '#fde047');
+        omGlow.addColorStop(0.58, 'rgba(192, 132, 252, 0.55)');
+        omGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = omGlow;
+        ctx.beginPath(); ctx.arc(0, 0, 260, 0, Math.PI * 2); ctx.fill();
+
+        for (let ring = 0; ring < 4; ring++) {
+          ctx.save();
+          ctx.rotate(s.time * (ring % 2 === 0 ? 0.35 : -0.42) + ring * 0.4);
+          ctx.strokeStyle = ring % 2 === 0 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(56, 189, 248, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([28, 12]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 90 + ring * 45, 55 + ring * 30, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.font = '900 18px ui-monospace, monospace';
+        ctx.fillStyle = '#fef9c3';
+        ctx.textAlign = 'center';
+        ctx.fillText('∞ THE OMNIVERSE ∞', 0, -210);
+        ctx.restore();
+      }
+
+      // 5. ULTRA-FAST HYPER-DIVE BACK INTO OUR UNIVERSE -> MILKY WAY -> ALPHA CENTAURI -> SOLAR SYSTEM (0.72 -> 1.00)
+      const o4 = alphaWindow(u, 0.71, 0.75, 0.82, 0.86);
+      if (o4 > 0.01) {
+        const sc = 0.45 * Math.pow(6.2, clamp((u - 0.71) / 0.15, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = o4;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        drawObservableWeb(cd.observableNodes, '#38bdf8', 'rgba(56, 189, 248, 0.34)', 'rgba(15, 23, 42, 0.84)', 1.4);
+        ctx.restore();
+      }
+
+      const o5 = alphaWindow(u, 0.81, 0.85, 0.90, 0.94);
+      if (o5 > 0.01) {
+        const sc = 0.25 * Math.pow(7.8, clamp((u - 0.81) / 0.13, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = o5;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc * 0.75);
+        ctx.rotate(s.time * 0.35);
+        for (const st of cd.galaxyArms) {
+          ctx.fillStyle = st.hue;
+          ctx.beginPath();
+          ctx.arc(Math.cos(st.ang) * st.r, Math.sin(st.ang) * st.r, st.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      const o6 = alphaWindow(u, 0.90, 0.94, 1.00, 1.05);
+      if (o6 > 0.01) {
+        const tHome = clamp((u - 0.90) / 0.10, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = o6;
+        // Glowing Sun top-right + Blue Earth rising beneath!
+        const sunG = ctx.createRadialGradient(cx + 150, cy - 110, 8, cx + 150, cy - 110, 130);
+        sunG.addColorStop(0, '#ffffff');
+        sunG.addColorStop(0.35, '#fbbf24');
+        sunG.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = sunG;
+        ctx.beginPath(); ctx.arc(cx + 150, cy - 110, 130, 0, Math.PI * 2); ctx.fill();
+
+        const earthY = viewH + 260 - tHome * 330;
+        const eg = ctx.createRadialGradient(cx - 100, earthY - 120, 40, cx, earthY, 440);
+        eg.addColorStop(0, '#38bdf8');
+        eg.addColorStop(0.45, '#0284c7');
+        eg.addColorStop(1, '#04142b');
+        ctx.fillStyle = eg;
+        ctx.beginPath(); ctx.arc(cx, earthY, 440, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
     function drawWhiteHole(s) {
       const { x, y, r } = WHITE_HOLE_POS;
+      const inv = s.invasion;
       ctx.save();
       ctx.translate(x, y);
+
+      if (inv && !inv.whiteHoleActive) {
+        // Vanished White Hole Ghost Trace
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 10]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '800 10px ui-monospace, monospace';
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.fillText('PORTAL VANISHED (?)', 0, -r - 12);
+        ctx.restore();
+        return;
+      }
 
       const pulse = 1 + Math.sin(s.time * 6) * 0.08;
       const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.9 * pulse);
@@ -5619,6 +6606,39 @@
       // Mini White Hole outside the alien planet!
       drawWhiteHole(s);
 
+      // Hidden Return Black Hole (appears when White Hole vanishes!)
+      if (inv.returnHole && inv.returnHole.active) {
+        const rh = inv.returnHole;
+        ctx.save();
+        ctx.translate(rh.x, rh.y);
+        const rim = ctx.createRadialGradient(0, 0, rh.r * 0.8, 0, 0, rh.r * 3.4);
+        rim.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+        rim.addColorStop(0.4, 'rgba(249, 115, 22, 0.25)');
+        rim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rim;
+        ctx.beginPath(); ctx.arc(0, 0, rh.r * 3.4, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.rotate(-0.32);
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.82)';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([28, 12]);
+        ctx.lineDashOffset = -s.time * 75;
+        ctx.beginPath(); ctx.ellipse(0, 0, rh.r * 2.1, rh.r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#000000';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, rh.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.font = '900 11px ui-monospace, monospace';
+        ctx.fillStyle = '#fde047';
+        ctx.textAlign = 'center';
+        ctx.fillText(rh.discovered ? '🌀 RETURN SINGULARITY — ENTER!' : '🌀 SINGULARITY FOUND!', 0, -rh.r - 18);
+        ctx.restore();
+      }
+
       // Jagged Alien Ground & Basalt Horizon
       ctx.fillStyle = '#1e0824';
       ctx.beginPath();
@@ -5672,9 +6692,9 @@
       // Special Multiverse Scrap Meteor Shower
       for (const m of inv.meteors) {
         if (m.trail.length > 1) {
-          ctx.strokeStyle = m.c1;
-          ctx.lineWidth = m.r * 0.7;
-          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = m.launchedWeapon ? '#fde047' : m.c1;
+          ctx.lineWidth = m.launchedWeapon ? m.r * 0.95 : m.r * 0.7;
+          ctx.globalAlpha = m.launchedWeapon ? 0.85 : 0.55;
           ctx.beginPath();
           ctx.moveTo(m.trail[0].x, m.trail[0].y);
           for (const tr of m.trail) ctx.lineTo(tr.x, tr.y);
@@ -5690,9 +6710,9 @@
         ctx.save();
         ctx.translate(m.x, m.y);
         ctx.rotate(m.rot);
-        ctx.fillStyle = m.c1;
-        ctx.strokeStyle = m.c2;
-        ctx.lineWidth = 2;
+        ctx.fillStyle = m.launchedWeapon ? '#fde047' : m.c1;
+        ctx.strokeStyle = m.launchedWeapon ? '#ffffff' : m.c2;
+        ctx.lineWidth = m.launchedWeapon ? 3 : 2;
         ctx.beginPath();
         ctx.moveTo(m.r, 0); ctx.lineTo(0, m.r * 0.75); ctx.lineTo(-m.r, 0); ctx.lineTo(0, -m.r * 0.75);
         ctx.closePath();
@@ -5700,7 +6720,7 @@
         ctx.restore();
       }
 
-      // Alien Forces (Turrets, Interceptor Drones, Overlord Citadel)
+      // Alien Forces (Turrets, Interceptor Drones, Shielded Xeno-Dreadnought)
       for (const en of inv.enemies) {
         ctx.save();
         ctx.translate(en.x, en.y);
@@ -5721,10 +6741,10 @@
           ctx.fillStyle = '#fb7185';
           ctx.beginPath(); ctx.arc(0, -4, 8, 0, Math.PI * 2); ctx.fill();
         } else {
-          // OVERLORD CITADEL CORE
+          // XENO-DREADNOUGHT BOSS CORE
           ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
           ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(0, 0, en.r + 12 + Math.sin(s.time * 4) * 4, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, en.r + 10 + Math.sin(s.time * 4) * 4, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = '#1f072b';
           ctx.strokeStyle = '#f43f5e';
           ctx.lineWidth = 3.5;
@@ -5738,18 +6758,41 @@
           ctx.closePath();
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#fb7185';
-          ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+
+          // Hexagonal Meteor-Only Energy Barrier!
+          if (en.shield > 0) {
+            const sr = en.r + 22;
+            ctx.fillStyle = en.shieldFlash > 0 ? 'rgba(125, 211, 252, 0.35)' : 'rgba(56, 189, 248, 0.14)';
+            ctx.strokeStyle = en.shieldFlash > 0 ? '#ffffff' : '#38bdf8';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2 - s.time * 0.7;
+              const px = Math.cos(a) * sr;
+              const py = Math.sin(a) * sr;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          }
         }
         ctx.restore();
 
-        // Enemy HP bar
-        const bw = en.kind === 'OVERLORD' ? 92 : 38;
+        // Enemy HP bar (+ Shield Pips for Xeno-Dreadnought)
+        const bw = en.kind === 'DREADNOUGHT' ? 104 : 38;
         const bh = 5;
         const pct = clamp(en.hp / en.maxHp, 0, 1);
         ctx.fillStyle = 'rgba(0,0,0,0.65)';
         ctx.fillRect(en.x - bw / 2, en.y - en.r - 16, bw, bh);
-        ctx.fillStyle = en.kind === 'OVERLORD' ? '#f43f5e' : '#fb7185';
+        ctx.fillStyle = en.kind === 'DREADNOUGHT' ? '#f43f5e' : '#fb7185';
         ctx.fillRect(en.x - bw / 2, en.y - en.r - 16, bw * pct, bh);
+        if (en.kind === 'DREADNOUGHT' && en.maxShield > 0) {
+          for (let sp = 0; sp < en.maxShield; sp++) {
+            ctx.fillStyle = sp < en.shield ? '#38bdf8' : 'rgba(148, 163, 184, 0.3)';
+            ctx.fillRect(en.x - bw / 2 + sp * 35, en.y - en.r - 25, 31, 4);
+          }
+        }
       }
 
       // Dominican Flag once planted!
@@ -5813,11 +6856,15 @@
       const targets = [];
       if (s.worldPhase === 'PLANET_INVASION' && s.invasion) {
         const inv = s.invasion;
-        if (inv.subPhase === 'FLAG_READY') {
+        if (inv.subPhase === 'RETURN_SEARCH') {
+          if (inv.returnHole && inv.returnHole.active && inv.returnHole.discovered) {
+            targets.push({ x: inv.returnHole.x, y: inv.returnHole.y, color: '#f97316', label: 'RETURN HOLE' });
+          }
+        } else if (inv.subPhase === 'FLAG_READY') {
           targets.push({ x: inv.beacon.x, y: inv.beacon.y, color: '#10e890', label: 'FLAG' });
         } else {
           for (const en of inv.enemies) {
-            targets.push({ x: en.x, y: en.y, color: en.kind === 'OVERLORD' ? '#f43f5e' : '#fb7185', label: en.kind === 'OVERLORD' ? 'BOSS' : 'ALIEN' });
+            targets.push({ x: en.x, y: en.y, color: en.kind === 'DREADNOUGHT' ? '#f43f5e' : '#fb7185', label: en.kind === 'DREADNOUGHT' ? 'BOSS' : 'ALIEN' });
           }
         }
       } else {
@@ -5913,14 +6960,30 @@
         ctx.fillStyle = 'rgba(192, 38, 211, 0.45)';
         ctx.fillRect(cx - r, cy + r - 12, r * 2, 12);
 
-        const rwh = toInv(WHITE_HOLE_POS.x, WHITE_HOLE_POS.y);
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(rwh.x, rwh.y, 4, 0, Math.PI * 2); ctx.fill();
+        if (inv.whiteHoleActive) {
+          const rwh = toInv(WHITE_HOLE_POS.x, WHITE_HOLE_POS.y);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(rwh.x, rwh.y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        if (inv.returnHole && inv.returnHole.active) {
+          const rrh = toInv(inv.returnHole.x, inv.returnHole.y);
+          if (inv.returnHole.discovered) {
+            ctx.fillStyle = '#000000';
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(rrh.x, rrh.y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else if (Math.sin(s.time * 4.5) > 0.35) {
+            // Subtle faint anomaly shimmer pulse on radar edge so searching is exciting yet fair
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(rrh.x, rrh.y, 5.5, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
 
         for (const en of inv.enemies) {
           const re = toInv(en.x, en.y);
-          ctx.fillStyle = en.kind === 'OVERLORD' ? '#ff2a4b' : '#fb7185';
-          ctx.beginPath(); ctx.arc(re.x, re.y, en.kind === 'OVERLORD' ? 4 : 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = en.kind === 'DREADNOUGHT' ? '#ff2a4b' : '#fb7185';
+          ctx.beginPath(); ctx.arc(re.x, re.y, en.kind === 'DREADNOUGHT' ? 4 : 2.3, 0, Math.PI * 2); ctx.fill();
         }
         if (inv.subPhase === 'FLAG_READY' || inv.flag.planted) {
           const rb = toInv(inv.beacon.x, inv.beacon.y);
@@ -6106,11 +7169,14 @@
 
     document.getElementById('btnExploreAlien').addEventListener('click', () => {
       victoryOverlay.classList.add('hidden');
-      if (sim && sim.invasion) {
-        sim.invasion.freeRoam = true;
+      if (sim) {
+        if (sim.worldPhase === 'PLANET_INVASION' && sim.invasion) {
+          sim.invasion.freeRoam = true;
+        }
         sim.hull = 100;
+        sim.fuel = 100;
         appState = STATE.PLAYING;
-        addPopup(sim, sim.player.x, sim.player.y - 40, 'FREE ROAM • METEOR SHOWER ACTIVE!', '#38bdf8');
+        addPopup(sim, sim.player.x, sim.player.y - 40, sim.worldPhase === 'ORBITAL' ? '🏠 EN ÓRBITA TERRESTRE!' : 'FREE ROAM ACTIVE!', '#38bdf8');
         syncHudDom();
       }
     });
