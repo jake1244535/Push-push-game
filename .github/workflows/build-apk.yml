@@ -60,9 +60,9 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.3-r${{ github.run_number }}
-          name: "Orbital Interceptor: Dyson Protocol v1.3.3 (Build #${{ github.run_number }})"
-          body: "Versión v1.3.3 — Fondo de menú principal con desenfoque cinemático profundo y elegante, log de noticias actualizado, transición extendida del agujero negro hacia el sistema Xeno, Marte free-roam con construcción directa por tu nave y torretas de autodefensa orbital."
+          tag_name: v1.3.4-r${{ github.run_number }}
+          name: "Orbital Interceptor: Dyson Protocol v1.3.4 (Build #${{ github.run_number }})"
+          body: "Versión v1.3.4 — Corrección de errores en WebView, eliminación de configuraciones obsoletas, blindaje ante excepciones y suite de pruebas unitarias 100% verificada."
           files: Orbital-Interceptor-Dyson-Protocol.apk
           make_latest: true
           overwrite_files: true

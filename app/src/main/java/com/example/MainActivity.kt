@@ -93,7 +93,6 @@ fun OrbitalGameScreen(onExitRequested: () -> Unit) {
       settings.apply {
         javaScriptEnabled = true
         domStorageEnabled = true
-        databaseEnabled = true
         mediaPlaybackRequiresUserGesture = false
         useWideViewPort = true
         loadWithOverviewMode = true
@@ -101,6 +100,7 @@ fun OrbitalGameScreen(onExitRequested: () -> Unit) {
         builtInZoomControls = false
         displayZoomControls = false
         allowFileAccess = true
+        allowContentAccess = true
         cacheMode = WebSettings.LOAD_DEFAULT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           safeBrowsingEnabled = false
@@ -116,7 +116,12 @@ fun OrbitalGameScreen(onExitRequested: () -> Unit) {
           return true
         }
       }
-      webChromeClient = WebChromeClient()
+      webChromeClient = object : WebChromeClient() {
+        override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage?): Boolean {
+          android.util.Log.d("OrbitalGame", "${consoleMessage?.message()} [line ${consoleMessage?.lineNumber()}]")
+          return true
+        }
+      }
       loadUrl("file:///android_asset/index.html")
     }
   }

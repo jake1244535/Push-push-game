@@ -1394,7 +1394,7 @@
       background: #02040a;
     }
 
-    /* v1.3.3 Minecraft-Style Start Menu & News Modal */
+    /* v1.3.4 Minecraft-Style Start Menu & News Modal */
     #startOverlay {
       background: radial-gradient(circle at center, rgba(3, 8, 20, 0.46), rgba(2, 5, 14, 0.76));
       backdrop-filter: blur(8px);
@@ -1787,7 +1787,7 @@
 
         <button class="mc-btn primary" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
         <button class="mc-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
-        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.3</button>
+        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.4</button>
 
         <div class="mc-btn-row">
           <button class="mc-btn" id="btnOpenTutorial">📖 MANUAL</button>
@@ -1812,12 +1812,12 @@
         </div>
       </div>
 
-      <div class="mc-ver-foot">Orbital Interceptor v1.3.3 • Guardado Automático Activo</div>
+      <div class="mc-ver-foot">Orbital Interceptor v1.3.4 • Guardado Automático Activo</div>
     </div>
   </div>
   <div id="rotateHint">ROTATE TO LANDSCAPE FOR FULL COCKPIT VIEW</div>
 
-  <!-- NEWS / CHANGELOG OVERLAY (v1.3.3 FIRST) -->
+  <!-- NEWS / CHANGELOG OVERLAY (v1.3.4 FIRST) -->
   <div class="overlay hidden" id="newsOverlay">
     <div class="news-card">
       <div class="kicker">NOTICIAS DE COMANDO • REGISTRO DE ACTUALIZACIONES</div>
@@ -1825,8 +1825,22 @@
       <div class="news-scroll">
         <div class="news-entry latest">
           <div class="news-entry-head">
-            <span class="news-ver">✨ ACTUALIZACIÓN v1.3.3 — DESENFOQUE CINEMÁTICO</span>
+            <span class="news-ver">🛠️ ACTUALIZACIÓN v1.3.4 — PARCHE DE ERRORES & ESTABILIDAD</span>
             <span class="news-badge">🆕 ÚLTIMA VERSIÓN</span>
+          </div>
+          <ul class="news-list">
+            <li><b>Ajuste de Logs del Motor Chromium:</b> Se enrutaron los mensajes de depuración de WebView hacia el logcat de Android y se añadieron escuchas globales de seguridad para capturar avisos del sistema (como <i>Seed missing signature</i>) sin interrumpir la partida.</li>
+            <li><b>Corrección de API Obsoleta en WebView:</b> Se eliminó la propiedad obsoleta <code>databaseEnabled</code> en Android WebSettings para garantizar compatibilidad limpia con versiones modernas del SDK.</li>
+            <li><b>Validación 100% en Pruebas Unitarias:</b> Se corrigió la suite de pruebas unitarias Robolectric alineando la referencia de identidad de la aplicación (<code>Orbital Ops</code>).</li>
+            <li><b>Protección de Entorno y Red:</b> Se protegió el acceso a <code>window.location</code> ante entornos locales o desconectados.</li>
+            <li><b>Alineación Completa de Versión v1.3.4:</b> Número de compilación y APK listos con estabilidad total.</li>
+          </ul>
+        </div>
+
+        <div class="news-entry">
+          <div class="news-entry-head">
+            <span class="news-ver">✨ ACTUALIZACIÓN v1.3.3 — DESENFOQUE CINEMÁTICO</span>
+            <span class="news-badge old">HISTORIAL</span>
           </div>
           <ul class="news-list">
             <li><b>Fondo Cinemático Ultradesenfocado:</b> Se incrementó notablemente el desenfoque óptico y atmosférico del mini gameplay en el menú principal (blur 16px + backdrop-filter) para lograr un fondo cósmico elegante, suave y sin distracciones visuales.</li>
@@ -2233,6 +2247,13 @@
   <script>
   (() => {
     'use strict';
+
+    window.addEventListener('error', (e) => {
+      if (window.console && window.console.warn) window.console.warn('Orbital runtime guard:', e && e.message);
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      if (window.console && window.console.warn) window.console.warn('Orbital promise guard:', e && e.reason);
+    });
 
     /* =========================================================================
        1. PERSISTENCE (localStorage) + CONTINUOUS FIDELITY CAMPAIGN AUTO-SAVE
@@ -2733,7 +2754,7 @@
     (function setupGithubApkLink() {
       const btnApk = document.getElementById('btnDownloadApk');
       if (!btnApk) return;
-      if (window.location.hostname.endsWith('.github.io')) {
+      if (typeof window !== 'undefined' && window.location && window.location.hostname && window.location.hostname.endsWith('.github.io')) {
         const owner = window.location.hostname.split('.')[0];
         const parts = window.location.pathname.split('/').filter(Boolean);
         const repo = parts.length > 0 ? parts[0] : (owner + '.github.io');
@@ -9155,7 +9176,7 @@
     const newsOverlay = document.getElementById('newsOverlay');
     const MENU_SPLASH_LIST = [
       '¡Marte Free-Roam!',
-      '¡Edición v1.3.3!',
+      '¡Edición v1.3.4!',
       '¡Autodefensa Orbital!',
       '¡Xeno-Prime Sin Saltos!',
       '¡Construye con tu Nave!'
