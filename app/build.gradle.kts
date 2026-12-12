@@ -17,8 +17,8 @@ android {
     minSdk = 24
     targetSdk = 36
     val cliVersionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull()
-    versionCode = cliVersionCode ?: 7
-    versionName = "1.3.2"
+    versionCode = cliVersionCode ?: 8
+    versionName = "1.3.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

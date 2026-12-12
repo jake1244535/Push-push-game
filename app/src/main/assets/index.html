@@ -45,8 +45,8 @@
       transition: filter 0.35s ease, transform 0.35s ease;
     }
     #gameCanvas.menu-blur {
-      filter: blur(4.5px) brightness(0.76) saturate(1.15);
-      transform: scale(1.03);
+      filter: blur(16px) brightness(0.66) saturate(1.18);
+      transform: scale(1.08);
     }
 
     /* Red Alert Screen Vignette */
@@ -1394,10 +1394,11 @@
       background: #02040a;
     }
 
-    /* v1.3.2 Minecraft-Style Start Menu & News Modal */
+    /* v1.3.3 Minecraft-Style Start Menu & News Modal */
     #startOverlay {
-      background: radial-gradient(circle at center, rgba(4, 10, 24, 0.24), rgba(2, 5, 14, 0.56));
-      backdrop-filter: none;
+      background: radial-gradient(circle at center, rgba(3, 8, 20, 0.46), rgba(2, 5, 14, 0.76));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
     .mc-menu-wrap {
       width: min(390px, 92vw);
@@ -1786,7 +1787,7 @@
 
         <button class="mc-btn primary" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
         <button class="mc-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
-        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.2</button>
+        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.3</button>
 
         <div class="mc-btn-row">
           <button class="mc-btn" id="btnOpenTutorial">📖 MANUAL</button>
@@ -1811,12 +1812,12 @@
         </div>
       </div>
 
-      <div class="mc-ver-foot">Orbital Interceptor v1.3.2 • Guardado Automático Activo</div>
+      <div class="mc-ver-foot">Orbital Interceptor v1.3.3 • Guardado Automático Activo</div>
     </div>
   </div>
   <div id="rotateHint">ROTATE TO LANDSCAPE FOR FULL COCKPIT VIEW</div>
 
-  <!-- NEWS / CHANGELOG OVERLAY (v1.3.2 FIRST) -->
+  <!-- NEWS / CHANGELOG OVERLAY (v1.3.3 FIRST) -->
   <div class="overlay hidden" id="newsOverlay">
     <div class="news-card">
       <div class="kicker">NOTICIAS DE COMANDO • REGISTRO DE ACTUALIZACIONES</div>
@@ -1824,8 +1825,19 @@
       <div class="news-scroll">
         <div class="news-entry latest">
           <div class="news-entry-head">
-            <span class="news-ver">🚀 ACTUALIZACIÓN v1.3.2 — REMASTER ESPACIAL</span>
+            <span class="news-ver">✨ ACTUALIZACIÓN v1.3.3 — DESENFOQUE CINEMÁTICO</span>
             <span class="news-badge">🆕 ÚLTIMA VERSIÓN</span>
+          </div>
+          <ul class="news-list">
+            <li><b>Fondo Cinemático Ultradesenfocado:</b> Se incrementó notablemente el desenfoque óptico y atmosférico del mini gameplay en el menú principal (blur 16px + backdrop-filter) para lograr un fondo cósmico elegante, suave y sin distracciones visuales.</li>
+            <li><b>Alineación de Versión v1.3.3:</b> Actualización de compilación y estabilidad en todos los sistemas.</li>
+          </ul>
+        </div>
+
+        <div class="news-entry">
+          <div class="news-entry-head">
+            <span class="news-ver">🚀 ACTUALIZACIÓN v1.3.2 — REMASTER ESPACIAL</span>
+            <span class="news-badge old">HISTORIAL</span>
           </div>
           <ul class="news-list">
             <li><b>Menú Remasterizado Estilo Minecraft:</b> Nueva botonera vertical centrada con texto amarillo animado y un <b>mini gameplay autónomo borroso</b> corriendo en vivo detrás del menú.</li>
@@ -9143,7 +9155,7 @@
     const newsOverlay = document.getElementById('newsOverlay');
     const MENU_SPLASH_LIST = [
       '¡Marte Free-Roam!',
-      '¡Edición v1.3.2!',
+      '¡Edición v1.3.3!',
       '¡Autodefensa Orbital!',
       '¡Xeno-Prime Sin Saltos!',
       '¡Construye con tu Nave!'
