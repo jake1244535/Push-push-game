@@ -60,9 +60,9 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0-r${{ github.run_number }}
-          name: "Orbital Interceptor: Dyson Protocol v1.3.0 (Build #${{ github.run_number }})"
-          body: "Versión v1.3.0 — Autoguardado de campaña en Modo Fidelidad, la Luna en órbita con su historia evolutiva, viajes a Marte para entregar chatarra espacial y terraformarlo progresivamente (con nueva 5.ª era histórica), y Batalla Interestelar Final contra el Ultra Boss de la Galaxia Xeno con planetas aleatorios y colisión de galaxias."
+          tag_name: v1.3.2-r${{ github.run_number }}
+          name: "Orbital Interceptor: Dyson Protocol v1.3.2 (Build #${{ github.run_number }})"
+          body: "Versión v1.3.2 — Menú remasterizado estilo Minecraft con fondo gameplay vivo desenfocado, Log de Noticias, transición extendida del agujero negro hacia el sistema Xeno, Marte free-roam con construcción directa por tu nave y mayor dificultad, más Torretas de Autodefensa Orbital para la Estación Espacial."
           files: Orbital-Interceptor-Dyson-Protocol.apk
           make_latest: true
           overwrite_files: true

@@ -31,6 +31,12 @@
       desc: 'Reduce el daño por colisión y fuego enemigo en 45% y protege durante la reentrada planetaria.'
     },
     {
+      id: 'autoDefense',
+      title: '🗼 Autodefensa Orbital (Estación)',
+      cost: 750,
+      desc: 'Equipa torretas láser autónomas en la Estación Espacial que apuntan y destruyen asteroides entrantes y troyanos.'
+    },
+    {
       id: 'mecha',
       title: '🤖 Modo Mecha-Coloso (HUD)',
       cost: 850,
@@ -73,6 +79,7 @@
       thrusters: isSandbox,
       dualClaw: isSandbox,
       heatShield: isSandbox,
+      autoDefense: isSandbox,
       mecha: isSandbox,
       drone: isSandbox,
       miniHole: isSandbox,
@@ -94,6 +101,7 @@
     s.solarRaiders = [];
     s.solarInvasionTimer = 16;
     s.solarWaveCount = 0;
+    s.stationDefense = { cd: 0.35, aimAngle: -0.5, shots: [], lockPos: null };
     s.starDestroySeq = { active: false, t: 0, duration: 7.5, boomed: false };
     if (global.ORBITAL_V13) {
       global.ORBITAL_V13.initV13SimFields(s, mode);
@@ -403,7 +411,7 @@
   }
 
   function updateTimeDilationAndExtras(s, dt, hooks) {
-    const { audio, spawnParticles, addPopup, setBanner, computeTidalState, STATION_POS, EARTH_POS, triggerGameOver } = hooks;
+    const { audio, spawnParticles, addPopup, setBanner, computeTidalState, STATION_POS, EARTH_POS, triggerGameOver, advanceTierProgress } = hooks;
     updateCooldowns(s, dt);
 
     // 1. Gravitational Time Dilation near Giant Black Hole!
@@ -605,6 +613,91 @@
       }
     }
 
+    // 6. Station Auto-Defense Laser Turrets against incoming Asteroids!
+    if (s.upgrades && s.upgrades.autoDefense) {
+      if (!s.stationDefense) s.stationDefense = { cd: 0.35, aimAngle: -0.5, shots: [], lockPos: null };
+      const sd = s.stationDefense;
+      sd.cd = Math.max(0, sd.cd - dt);
+
+      let bestAst = null;
+      let bestScore = Infinity;
+      for (const a of s.asteroids) {
+        if (a.docked || a.captured) continue;
+        const dSt = Math.hypot(a.x - STATION_POS.x, a.y - STATION_POS.y);
+        if (dSt > 880) continue;
+        const threatWeight = a.isTrojan ? 0.68 : (a.isBoss ? 0.55 : 1.0);
+        const sc = dSt * threatWeight;
+        if (sc < bestScore) { bestScore = sc; bestAst = a; }
+      }
+
+      if (bestAst) {
+        const targetAng = Math.atan2(bestAst.y - STATION_POS.y, bestAst.x - STATION_POS.x);
+        let diff = targetAng - sd.aimAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        sd.aimAngle += diff * Math.min(1, dt * 8.5);
+        sd.lockPos = { x: bestAst.x, y: bestAst.y };
+
+        if (sd.cd <= 0 && s.station && s.station.mode !== 'MASS_DRIVER_AIM') {
+          sd.cd = 0.56;
+          const bayR = (s.station.bayRadius || 68) + 18;
+          const perp = targetAng + Math.PI * 0.5;
+          for (const side of [-1, 1]) {
+            const mx = STATION_POS.x + Math.cos(perp) * 38 * side + Math.cos(targetAng) * bayR;
+            const my = STATION_POS.y + Math.sin(perp) * 38 * side + Math.sin(targetAng) * bayR;
+            const leadX = bestAst.x + bestAst.vx * 0.14;
+            const leadY = bestAst.y + bestAst.vy * 0.14;
+            const sAng = Math.atan2(leadY - my, leadX - mx);
+            sd.shots.push({
+              x: mx, y: my,
+              vx: Math.cos(sAng) * 1120,
+              vy: Math.sin(sAng) * 1120,
+              dmg: 22,
+              life: 0.95
+            });
+          }
+          audio.playPlasmaShot(false);
+        }
+      } else {
+        sd.lockPos = null;
+      }
+
+      for (let i = sd.shots.length - 1; i >= 0; i--) {
+        const sh = sd.shots[i];
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        sh.life -= dt;
+        let hit = false;
+        for (let ai = s.asteroids.length - 1; ai >= 0; ai--) {
+          const a = s.asteroids[ai];
+          if (a.docked) continue;
+          if (Math.hypot(sh.x - a.x, sh.y - a.y) < a.radius + 8) {
+            hit = true;
+            if (a.defenseHp === undefined) a.defenseHp = a.isBoss ? 120 : (a.isTrojan ? 58 : 42);
+            a.defenseHp -= sh.dmg;
+            spawnParticles(s, sh.x, sh.y, 0, 0, '#22d3ee', 6, 2.8, 0.28);
+            if (a.defenseHp <= 0) {
+              if (s.player.grabbedId === a.id) s.player.grabbedId = null;
+              const pts = a.isBoss ? 800 : (a.isTrojan ? 380 : 180);
+              const money = a.isBoss ? 400 : (a.isTrojan ? 180 : 75);
+              s.score += pts;
+              s.cash += money;
+              s.scrapCargo = (s.scrapCargo || 0) + 1;
+              s.asteroidsHandled = (s.asteroidsHandled || 0) + 1;
+              if (a.isTrojan) s.trojansVaporized = (s.trojansVaporized || 0) + 1;
+              if (advanceTierProgress) advanceTierProgress();
+              audio.playMassDriverBoom();
+              spawnParticles(s, a.x, a.y, 0, 0, a.isTrojan ? '#ff2a4b' : '#22d3ee', 24, 4.2, 0.6);
+              addPopup(s, a.x, a.y - a.radius - 14, `🗼 AUTODEFENSA! +$${money} • +1 📦`, '#22d3ee');
+              s.asteroids.splice(ai, 1);
+            }
+            break;
+          }
+        }
+        if (hit || sh.life <= 0) sd.shots.splice(i, 1);
+      }
+    }
+
     return extDt;
   }
 
@@ -777,6 +870,61 @@
       ctx.fillRect(rd.x - bw / 2, rd.y - rd.r - 12, bw, 4);
       ctx.fillStyle = rd.isTitan ? '#f43f5e' : '#e879f9';
       ctx.fillRect(rd.x - bw / 2, rd.y - rd.r - 12, bw * clamp(rd.hp / rd.maxHp, 0, 1), 4);
+    }
+
+    // Station Auto-Defense Turrets & Laser Bolts
+    if (s.upgrades && s.upgrades.autoDefense && s.station) {
+      const sd = s.stationDefense || { aimAngle: -0.5, shots: [], lockPos: null };
+      const st = s.station;
+      const bayR = (st.bayRadius || 68) + 18;
+      const perp = sd.aimAngle + Math.PI * 0.5;
+
+      // Subtle defensive radar ring
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.14)';
+      ctx.setLineDash([8, 14]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(st.x, st.y, 880, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw twin turrets mounted on station perimeter
+      for (const side of [-1, 1]) {
+        const tx = st.x + Math.cos(perp) * 38 * side + Math.cos(sd.aimAngle) * (bayR - 12);
+        const ty = st.y + Math.sin(perp) * 38 * side + Math.sin(sd.aimAngle) * (bayR - 12);
+        if (sd.lockPos) {
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(sd.lockPos.x, sd.lockPos.y); ctx.stroke();
+        }
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(sd.aimAngle);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(4, -4, 14, 3);
+        ctx.fillRect(4, 1, 14, 3);
+        ctx.restore();
+      }
+
+      // Draw Auto-Defense Bolts
+      if (sd.shots) {
+        for (const sh of sd.shots) {
+          const ang = Math.atan2(sh.vy, sh.vx);
+          ctx.save();
+          ctx.translate(sh.x, sh.y);
+          ctx.rotate(ang);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.shadowColor = '#22d3ee';
+          ctx.shadowBlur = 10;
+          ctx.fillRect(-10, -2.5, 20, 5);
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        }
+      }
+      ctx.restore();
     }
 
     drawV12ExtrasShared(ctx, s);

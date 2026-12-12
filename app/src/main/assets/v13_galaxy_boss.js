@@ -5,11 +5,15 @@
 (function (global) {
   'use strict';
 
+  const MARS_W = 3200;
+  const MARS_H = 1700;
+  const MARS_GROUND_Y = 1200;
+
   const MARS_MODULES = {
-    domes:   { id: 'domes',   name: 'Cúpula Hábitat',     cost: 2, gain: 10, color: '#38bdf8' },
-    atmo:    { id: 'atmo',    name: 'Torre Atmosférica',  cost: 3, gain: 15, color: '#a78bfa' },
-    thermal: { id: 'thermal', name: 'Reactor Térmico',    cost: 3, gain: 15, color: '#fb923c' },
-    hydro:   { id: 'hydro',   name: 'Ríos y Bosques',     cost: 4, gain: 20, color: '#10e890' }
+    domes:   { id: 'domes',   name: 'Cúpula Hábitat',     cost: 6,  gain: 8,  buildTime: 2.8, color: '#38bdf8' },
+    atmo:    { id: 'atmo',    name: 'Torre Atmosférica',  cost: 9,  gain: 11, buildTime: 3.4, color: '#a78bfa' },
+    thermal: { id: 'thermal', name: 'Reactor Térmico',    cost: 10, gain: 13, buildTime: 3.6, color: '#fb923c' },
+    hydro:   { id: 'hydro',   name: 'Ríos y Bosques',     cost: 14, gain: 18, buildTime: 4.2, color: '#10e890' }
   };
 
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
@@ -23,6 +27,9 @@
       percent: 0,
       completed: false,
       bases: { domes: 0, atmo: 0, thermal: 0, hydro: 0 },
+      structures: [],
+      activeSite: null,
+      sparks: [],
       rockets: [],
       pulses: [],
       trees: []
@@ -30,21 +37,52 @@
     s.galaxyBoss = null;
   }
 
+  function rebuildMarsStructuresFromBases(mt) {
+    if (!mt) return;
+    if (!Array.isArray(mt.structures)) mt.structures = [];
+    const b = mt.bases || { domes: 0, atmo: 0, thermal: 0, hydro: 0 };
+    const totalNeeded = (b.domes || 0) + (b.atmo || 0) + (b.thermal || 0) + (b.hydro || 0);
+    if (mt.structures.length >= totalNeeded) return;
+    mt.structures = [];
+    let idx = 0;
+    for (const key of ['domes', 'atmo', 'thermal', 'hydro']) {
+      const count = b[key] || 0;
+      const cfg = MARS_MODULES[key];
+      for (let i = 0; i < count; i++) {
+        const x = 320 + ((idx * 390) % (MARS_W - 640));
+        mt.structures.push({
+          moduleKey: key,
+          x,
+          y: MARS_GROUND_Y + (idx % 3) * 18,
+          color: cfg ? cfg.color : '#38bdf8'
+        });
+        idx++;
+      }
+    }
+  }
+
   /* =======================================================================
-     MARS PROGRESSIVE TERRAFORMING SCENE (MARS_SURFACE)
+     MARS OPEN-WORLD FREE-ROAM & SHIP-BUILT TERRAFORMING (MARS_SURFACE)
      ======================================================================= */
   function enterMarsTerraforming(s, hooks) {
     s.worldPhase = 'MARS_SURFACE';
-    s.player.x = 420;
-    s.player.y = 260;
+    s.player.x = MARS_W * 0.5;
+    s.player.y = 820;
     s.player.vx = 0;
     s.player.vy = 0;
     s.player.angle = 0;
     s.fuel = 100;
-    s.marsTerraform.rockets = [];
-    s.marsTerraform.pulses = [];
+    const mt = s.marsTerraform;
+    mt.rockets = [];
+    mt.pulses = [];
+    mt.sparks = [];
+    mt.weldTick = 0;
+    rebuildMarsStructuresFromBases(mt);
+    s.camera.x = s.player.x;
+    s.camera.y = 860;
+    s.camera.zoom = 0.84;
     if (hooks && hooks.setBanner) {
-      hooks.setBanner(s, `🔴 ÓRBITA DE MARTE • ENTREGA CHATARRA (${s.marsTerraform.percent}% TERRAFORMADO)`, 'normal', 5);
+      hooks.setBanner(s, `🔴 MARTE FREE-ROAM • ELIGE UN MÓDULO Y SUÉLDALO CON TU NAVE (${mt.percent}%)`, 'normal', 5.5);
     }
     if (hooks && hooks.syncHud) hooks.syncHud();
   }
@@ -58,166 +96,367 @@
       if (hooks && hooks.setBanner) hooks.setBanner(s, '🌿 ¡MARTE YA ESTÁ TERRAFORMADO AL 100%!', 'normal', 3);
       return false;
     }
+    if (mt.activeSite) {
+      if (hooks && hooks.playBuzz) hooks.playBuzz();
+      if (hooks && hooks.setBanner) hooks.setBanner(s, '🔨 ¡TERMINA DE CONSTRUIR LA OBRA ACTIVA CON TU NAVE PRIMERO!', 'warn', 3);
+      return false;
+    }
     if (!isSandbox && s.scrapCargo < cfg.cost) {
       if (hooks && hooks.playBuzz) hooks.playBuzz();
-      if (hooks && hooks.setBanner) hooks.setBanner(s, `NECESITAS ${cfg.cost} DE CHATARRA ESPACIAL`, 'warn', 3);
+      if (hooks && hooks.setBanner) hooks.setBanner(s, `NECESITAS ${cfg.cost} 📦 DE CHATARRA ESPACIAL`, 'warn', 3);
       return false;
     }
     if (!isSandbox) s.scrapCargo -= cfg.cost;
-    mt.bases[moduleKey] = (mt.bases[moduleKey] || 0) + 1;
 
-    const prevPct = mt.percent;
-    mt.percent = Math.min(100, mt.percent + cfg.gain);
-    s.score += cfg.gain * 45;
-    s.cash += cfg.gain * 15;
+    // Pick a scenic terrain location 520..960px away from player across the 3200px Martian plain!
+    const dir = s.player.x > MARS_W * 0.5 ? -1 : 1;
+    const targetX = clamp(s.player.x + dir * (520 + Math.random() * 440), 260, MARS_W - 260);
+    const targetY = MARS_GROUND_Y + ((mt.structures ? mt.structures.length : 0) % 3) * 16;
 
-    // Launch animated cargo rocket delivering scrap to surface slot!
-    const slotX = 0.14 + ((mt.bases.domes + mt.bases.atmo + mt.bases.thermal + mt.bases.hydro) * 0.17) % 0.74;
-    mt.rockets.push({
+    mt.activeSite = {
       moduleKey,
-      xFrac: slotX,
-      yFrac: -0.08,
-      targetYFrac: 0.72,
-      vy: 0.42,
+      name: cfg.name,
+      x: targetX,
+      y: targetY,
+      progress: 0,
+      duration: cfg.buildTime,
+      gain: cfg.gain,
       color: cfg.color,
-      delivered: false
-    });
+      welding: false
+    };
+    mt.pulses.push({ x: targetX, y: targetY, r: 12, alpha: 1, color: cfg.color });
 
     if (hooks && hooks.playSuccess) hooks.playSuccess();
-    if (mt.percent >= 100 && prevPct < 100) {
-      mt.completed = true;
-      s.score += 5000;
-      s.cash += 2500;
-      s.flashColor = '#10e890';
-      s.flashAlpha = 0.55;
-      if (hooks && hooks.playVictory) hooks.playVictory();
-      if (hooks && hooks.setBanner) {
-        hooks.setBanner(s, '🌿 ¡MARTE TERRAFORMADO 100%! NUEVA ERA DESBLOQUEADA EN SU HISTORIA', 'normal', 7);
-      }
-    } else if (hooks && hooks.setBanner) {
-      hooks.setBanner(s, `🚀 ${cfg.name.toUpperCase()} CONSTRUIDA (${mt.percent}%)`, 'normal', 3.5);
+    if (hooks && hooks.setBanner) {
+      hooks.setBanner(s, `📍 BALIZA DESPLEGADA: VUELA AL PLANO DE ${cfg.name.toUpperCase()} Y CONSTRÚYELO CON TU NAVE`, 'warn', 5.5);
     }
     if (hooks && hooks.syncHud) hooks.syncHud();
-    if (hooks && hooks.onAutoSave) hooks.onAutoSave();
     return true;
   }
 
-  function updateMarsTerraforming(s, dt, stick) {
+  function updateMarsTerraforming(s, dt, stick, hooks) {
     const mt = s.marsTerraform;
     if (!mt) return;
-    // Peaceful Tug flight over Martian skyline
-    s.player.vx += stick.ix * 420 * dt;
-    s.player.vy += stick.iy * 420 * dt;
-    if (stick.iMag > 0.1) s.player.angle = Math.atan2(stick.iy, stick.ix);
-    s.player.vx *= Math.pow(0.86, dt);
-    s.player.vy *= Math.pow(0.86, dt);
-    s.player.x = clamp(s.player.x + s.player.vx * dt, 60, 1200);
-    s.player.y = clamp(s.player.y + s.player.vy * dt, 70, 520);
+    if (!Array.isArray(mt.sparks)) mt.sparks = [];
+    if (!Array.isArray(mt.structures)) mt.structures = [];
 
-    for (let i = mt.rockets.length - 1; i >= 0; i--) {
-      const rk = mt.rockets[i];
-      rk.yFrac += rk.vy * dt;
-      if (rk.yFrac >= rk.targetYFrac) {
-        mt.pulses.push({ xFrac: rk.xFrac, yFrac: rk.targetYFrac, r: 8, alpha: 1, color: rk.color });
-        mt.rockets.splice(i, 1);
+    // Free-roam Tug propulsion across the open Martian landscape
+    const accel = (s.upgrades && s.upgrades.thrusters) ? 780 : 580;
+    s.player.vx += stick.ix * accel * dt;
+    s.player.vy += stick.iy * accel * dt;
+    if (stick.iMag > 0.1) s.player.angle = Math.atan2(stick.iy, stick.ix);
+    s.player.vx *= Math.pow(0.84, dt);
+    s.player.vy *= Math.pow(0.84, dt);
+    s.player.x = clamp(s.player.x + s.player.vx * dt, 90, MARS_W - 90);
+    s.player.y = clamp(s.player.y + s.player.vy * dt, 130, MARS_GROUND_Y + 230);
+
+    // Thruster exhaust puffs
+    if (stick.iMag > 0.15 && Math.random() < 0.75) {
+      mt.sparks.push({
+        x: s.player.x - Math.cos(s.player.angle) * 20,
+        y: s.player.y - Math.sin(s.player.angle) * 20,
+        vx: -Math.cos(s.player.angle) * 140 + (Math.random() - 0.5) * 40,
+        vy: -Math.sin(s.player.angle) * 140 + (Math.random() - 0.5) * 40,
+        size: 3.2,
+        color: '#38bdf8',
+        life: 0.25,
+        maxLife: 0.25
+      });
+    }
+
+    // Active Ship-Built Holographic Construction Site!
+    const site = mt.activeSite;
+    if (site) {
+      const dist = Math.hypot(s.player.x - site.x, s.player.y - (site.y - 38));
+      site.welding = dist < 145;
+      if (site.welding) {
+        site.progress = Math.min(1, site.progress + dt / Math.max(1.2, site.duration));
+        mt.weldTick = (mt.weldTick || 0) + dt;
+        if (mt.weldTick >= 0.26) {
+          mt.weldTick = 0;
+          if (hooks && hooks.playHarvestBlip) hooks.playHarvestBlip();
+        }
+        // Welding laser sparks
+        for (let k = 0; k < 2; k++) {
+          mt.sparks.push({
+            x: site.x + (Math.random() - 0.5) * 26,
+            y: site.y - 12 + (Math.random() - 0.5) * 18,
+            vx: (Math.random() - 0.5) * 180,
+            vy: -40 - Math.random() * 140,
+            size: 2.5 + Math.random() * 2.5,
+            color: k === 0 ? '#fde047' : site.color,
+            life: 0.42,
+            maxLife: 0.42
+          });
+        }
+        if (site.progress >= 1) {
+          mt.bases[site.moduleKey] = (mt.bases[site.moduleKey] || 0) + 1;
+          mt.structures.push({
+            moduleKey: site.moduleKey,
+            x: site.x,
+            y: site.y,
+            color: site.color
+          });
+          const prevPct = mt.percent;
+          mt.percent = Math.min(100, mt.percent + site.gain);
+          s.score += site.gain * 55;
+          s.cash += site.gain * 20;
+          mt.pulses.push({ x: site.x, y: site.y, r: 14, alpha: 1, color: site.color });
+          for (let k = 0; k < 24; k++) {
+            const a = (k / 24) * Math.PI * 2;
+            mt.sparks.push({
+              x: site.x, y: site.y - 20,
+              vx: Math.cos(a) * (120 + Math.random() * 140),
+              vy: Math.sin(a) * (120 + Math.random() * 140),
+              size: 4, color: site.color, life: 0.7, maxLife: 0.7
+            });
+          }
+          const builtName = site.name.toUpperCase();
+          mt.activeSite = null;
+
+          if (mt.percent >= 100 && prevPct < 100) {
+            mt.completed = true;
+            s.score += 6500;
+            s.cash += 3000;
+            s.flashColor = '#10e890';
+            s.flashAlpha = 0.6;
+            if (hooks && hooks.playVictory) hooks.playVictory();
+            if (hooks && hooks.setBanner) {
+              hooks.setBanner(s, '🌿 ¡MARTE TERRAFORMADO 100%! NUEVA ERA DESBLOQUEADA EN SU HISTORIA', 'normal', 7.5);
+            }
+          } else {
+            if (hooks && hooks.playSuccess) hooks.playSuccess();
+            if (hooks && hooks.setBanner) {
+              hooks.setBanner(s, `✔ ¡${builtName} CONSTRUIDA POR TU NAVE! (${mt.percent}%)`, 'normal', 4.0);
+            }
+          }
+          if (hooks && hooks.syncHud) hooks.syncHud();
+          if (hooks && hooks.onAutoSave) hooks.onAutoSave();
+        }
       }
+    }
+
+    for (let i = mt.sparks.length - 1; i >= 0; i--) {
+      const sp = mt.sparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) mt.sparks.splice(i, 1);
     }
     for (let i = mt.pulses.length - 1; i >= 0; i--) {
       const pl = mt.pulses[i];
-      pl.r += 140 * dt;
-      pl.alpha -= dt * 1.1;
+      pl.r += 170 * dt;
+      pl.alpha -= dt * 1.05;
       if (pl.alpha <= 0) mt.pulses.splice(i, 1);
     }
+
+    // Smooth free-roam camera tracking across the 3200x1700 Mars world!
+    const targetCamX = clamp(s.player.x + s.player.vx * 0.22, 420, MARS_W - 420);
+    const targetCamY = clamp(s.player.y + s.player.vy * 0.14 + 40, 320, MARS_H - 320);
+    s.camera.x += (targetCamX - s.camera.x) * Math.min(1, dt * 4.2);
+    s.camera.y += (targetCamY - s.camera.y) * Math.min(1, dt * 4.2);
+    s.camera.zoom += (0.82 - s.camera.zoom) * Math.min(1, dt * 3.0);
   }
 
   function drawMarsTerraforming(ctx, w, h, s) {
     const mt = s.marsTerraform;
     const tf = clamp((mt ? mt.percent : 0) / 100, 0, 1);
-    const groundY = h * 0.72;
+    rebuildMarsStructuresFromBases(mt);
 
-    // Sky morphs smoothly from dusty rust Mars -> vibrant habitable sapphire sky!
-    const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-    sky.addColorStop(0, tf > 0.5 ? '#062044' : '#1b0907');
-    sky.addColorStop(0.55, tf > 0.4 ? '#0369a1' : '#7c2d12');
-    sky.addColorStop(1, tf > 0.65 ? '#7dd3fc' : '#ea580c');
-    ctx.fillStyle = sky;
+    // Sky gradient behind camera
+    const skyBg = ctx.createLinearGradient(0, 0, 0, h);
+    skyBg.addColorStop(0, tf > 0.5 ? '#041b3a' : '#160706');
+    skyBg.addColorStop(0.55, tf > 0.4 ? '#0369a1' : '#6c240f');
+    skyBg.addColorStop(1, tf > 0.65 ? '#7dd3fc' : '#c2410c');
+    ctx.fillStyle = skyBg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle Sun + drifting clouds when atmosphere thickens
+    // World camera transform
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.scale(s.camera.zoom, s.camera.zoom);
+    ctx.translate(-s.camera.x, -s.camera.y);
+
+    // Distant Martian Sun + Phobos & Deimos moons!
     ctx.fillStyle = '#fef08a';
-    ctx.beginPath(); ctx.arc(w * 0.82, h * 0.22, 26 + tf * 8, 0, Math.PI * 2); ctx.fill();
-    if (tf > 0.35) {
-      ctx.fillStyle = `rgba(255,255,255,${(tf - 0.3) * 0.42})`;
-      for (let c = 0; c < 5; c++) {
-        const cx = ((s.time * (18 + c * 4) + c * 220) % (w + 180)) - 90;
-        ctx.beginPath(); ctx.ellipse(cx, h * (0.2 + (c % 3) * 0.1), 72, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2480, 360, 48 + tf * 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.arc(720 + Math.sin(s.time * 0.12) * 140, 290, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.arc(1780 + Math.cos(s.time * 0.08) * 180, 240, 11, 0, Math.PI * 2); ctx.fill();
+
+    // Drifting clouds as atmosphere thickens
+    if (tf > 0.25) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, (tf - 0.22) * 0.55)})`;
+      for (let c = 0; c < 12; c++) {
+        const cx = ((s.time * (20 + c * 3) + c * 310) % (MARS_W + 300)) - 150;
+        const cy = 420 + (c % 4) * 95;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 120, 24, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    // Martian Terrain & Expanding Blue Lake / Emerald Vegetation
-    const gnd = ctx.createLinearGradient(0, groundY, 0, h);
-    gnd.addColorStop(0, tf > 0.6 ? '#15803d' : (tf > 0.3 ? '#9a5b25' : '#9a3412'));
-    gnd.addColorStop(1, tf > 0.65 ? '#064e3b' : '#431407');
+    // Parallax Mountain Range & Giant Olympus Mons Volcano!
+    ctx.fillStyle = tf > 0.6 ? '#14532d' : '#5b1e0c';
+    ctx.beginPath();
+    ctx.moveTo(0, MARS_GROUND_Y);
+    ctx.lineTo(360, MARS_GROUND_Y - 190);
+    ctx.lineTo(740, MARS_GROUND_Y - 70);
+    ctx.lineTo(1260, MARS_GROUND_Y - 340); // Olympus Mons peak!
+    ctx.lineTo(1480, MARS_GROUND_Y - 340); // Caldera flat top
+    ctx.lineTo(1920, MARS_GROUND_Y - 110);
+    ctx.lineTo(2460, MARS_GROUND_Y - 230);
+    ctx.lineTo(2920, MARS_GROUND_Y - 120);
+    ctx.lineTo(MARS_W, MARS_GROUND_Y - 170);
+    ctx.lineTo(MARS_W, MARS_GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Martian Plain & Expanding Emerald Biome + Polar Snow/Rivers
+    const gnd = ctx.createLinearGradient(0, MARS_GROUND_Y, 0, MARS_H);
+    gnd.addColorStop(0, tf > 0.55 ? '#15803d' : (tf > 0.28 ? '#9a5b25' : '#9a3412'));
+    gnd.addColorStop(1, tf > 0.6 ? '#064e3b' : '#431407');
     ctx.fillStyle = gnd;
-    ctx.fillRect(0, groundY, w, h - groundY);
+    ctx.fillRect(0, MARS_GROUND_Y, MARS_W, MARS_H - MARS_GROUND_Y);
 
-    if (tf > 0.15) {
-      ctx.fillStyle = `rgba(14, 165, 233, ${Math.min(0.92, tf * 1.15)})`;
+    // Canyon & Craters landmarks across Mars
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    for (const crX of [480, 980, 2120, 2740]) {
+      ctx.beginPath(); ctx.ellipse(crX, MARS_GROUND_Y + 95, 95, 22, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Growing Martian Lakes & Ocean!
+    if (tf > 0.12) {
+      ctx.fillStyle = `rgba(14, 165, 233, ${Math.min(0.92, tf * 1.1)})`;
       ctx.beginPath();
-      ctx.ellipse(w * 0.52, groundY + 46, w * (0.14 + tf * 0.26), 24 + tf * 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(1580, MARS_GROUND_Y + 115, 220 + tf * 480, 42 + tf * 48, 0, 0, Math.PI * 2);
       ctx.fill();
+      if (tf > 0.45) {
+        ctx.beginPath();
+        ctx.ellipse(620, MARS_GROUND_Y + 135, 160 + tf * 210, 32 + tf * 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    // Draw built Mars structures!
-    const b = mt.bases;
-    for (let i = 0; i < b.atmo; i++) {
-      const tx = w * (0.14 + (i * 0.18) % 0.72);
-      ctx.fillStyle = '#334155'; ctx.fillRect(tx - 6, groundY - 64, 12, 64);
-      ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(tx, groundY - 68, 9, 0, Math.PI * 2); ctx.fill();
+    // Draw Placed Structures at World Coordinates!
+    for (const st of mt.structures) {
+      if (st.moduleKey === 'atmo') {
+        ctx.fillStyle = '#334155'; ctx.fillRect(st.x - 9, st.y - 86, 18, 86);
+        ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(st.x, st.y - 92, 12, 0, Math.PI * 2); ctx.fill();
+      } else if (st.moduleKey === 'thermal') {
+        ctx.fillStyle = '#7c2d12'; ctx.fillRect(st.x - 14, st.y - 54, 28, 54);
+        ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(st.x, st.y - 60, 11 + Math.sin(s.time * 5) * 2.5, 0, Math.PI * 2); ctx.fill();
+      } else if (st.moduleKey === 'domes') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.56)';
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(st.x, st.y + 4, 34, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (st.moduleKey === 'hydro') {
+        for (let t = -2; t <= 2; t++) {
+          const tx = st.x + t * 24;
+          const ty = st.y + 6 + Math.abs(t) * 6;
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath(); ctx.moveTo(tx, ty - 34); ctx.lineTo(tx - 13, ty); ctx.lineTo(tx + 13, ty); ctx.closePath(); ctx.fill();
+        }
+      }
     }
-    for (let i = 0; i < b.thermal; i++) {
-      const rx = w * (0.22 + (i * 0.19) % 0.65);
-      ctx.fillStyle = '#7c2d12'; ctx.fillRect(rx - 10, groundY - 40, 20, 40);
-      ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(rx, groundY - 44, 8 + Math.sin(s.time * 5 + i) * 2, 0, Math.PI * 2); ctx.fill();
-    }
-    for (let i = 0; i < b.domes; i++) {
-      const dx = w * (0.18 + (i * 0.16) % 0.68);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.58)';
-      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(dx, groundY + 4, 24, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    const treeCount = b.hydro * 6 + Math.floor(tf * 14);
-    for (let i = 0; i < treeCount; i++) {
-      const tx = w * (0.08 + ((i * 0.137) % 0.84));
-      const ty = groundY + 8 + (i % 3) * 14;
+    const extraTrees = Math.floor(tf * 26);
+    for (let i = 0; i < extraTrees; i++) {
+      const tx = 180 + ((i * 257) % (MARS_W - 360));
+      const ty = MARS_GROUND_Y + 34 + (i % 4) * 28;
       ctx.fillStyle = '#22c55e';
-      ctx.beginPath(); ctx.moveTo(tx, ty - 24); ctx.lineTo(tx - 10, ty); ctx.lineTo(tx + 10, ty); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(tx, ty - 26); ctx.lineTo(tx - 10, ty); ctx.lineTo(tx + 10, ty); ctx.closePath(); ctx.fill();
     }
 
-    // Animated Cargo Rockets landing with scrap!
-    for (const rk of mt.rockets) {
-      const rx = rk.xFrac * w;
-      const ry = rk.yFrac * h;
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(rx, ry - 20, 6 + Math.random() * 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(rx - 7, ry - 14, 14, 24);
-      ctx.fillStyle = rk.color;
-      ctx.beginPath(); ctx.moveTo(rx - 9, ry + 10); ctx.lineTo(rx, ry + 22); ctx.lineTo(rx + 9, ry + 10); ctx.closePath(); ctx.fill();
+    // Active Holographic Construction Site (Ship must fly over and weld!)
+    const site = mt.activeSite;
+    if (site) {
+      // Vertical Holographic Beacon Pillar
+      const beamG = ctx.createLinearGradient(site.x, site.y - 460, site.x, site.y);
+      beamG.addColorStop(0, 'rgba(0,0,0,0)');
+      beamG.addColorStop(1, site.welding ? 'rgba(253, 224, 71, 0.35)' : 'rgba(56, 189, 248, 0.25)');
+      ctx.fillStyle = beamG;
+      ctx.fillRect(site.x - 24, site.y - 460, 48, 460);
+
+      // Landing / Welding Perimeter Zone
+      ctx.strokeStyle = site.welding ? '#fde047' : site.color;
+      ctx.lineWidth = site.welding ? 3.5 : 2.2;
+      ctx.setLineDash([12, 8]);
+      ctx.lineDashOffset = -s.time * 40;
+      ctx.beginPath(); ctx.arc(site.x, site.y - 36, 130, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Hologram Wireframe
+      ctx.strokeStyle = site.color;
+      ctx.globalAlpha = 0.65 + Math.sin(s.time * 6) * 0.2;
+      ctx.strokeRect(site.x - 22, site.y - 60, 44, 60);
+      ctx.globalAlpha = 1;
+
+      // Progress Bar
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(site.x - 52, site.y - 98, 104, 12);
+      ctx.fillStyle = site.welding ? '#fde047' : site.color;
+      ctx.fillRect(site.x - 50, site.y - 96, 100 * clamp(site.progress, 0, 1), 8);
+      ctx.font = '900 12px ui-monospace, monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(site.welding ? `🔨 SOLDANDO ${Math.round(site.progress * 100)}%` : `📍 CONSTRUIR: ${site.name.toUpperCase()}`, site.x, site.y - 108);
+
+      // Ship Welding Laser Beam when inside zone!
+      if (site.welding) {
+        ctx.strokeStyle = '#fde047';
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 4 + Math.sin(s.time * 32) * 1.5;
+        ctx.beginPath(); ctx.moveTo(s.player.x, s.player.y); ctx.lineTo(site.x, site.y - 24); ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
     }
+
+    // Pulses & Sparks
     for (const pl of mt.pulses) {
-      ctx.strokeStyle = pl.color; ctx.globalAlpha = pl.alpha; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(pl.xFrac * w, pl.yFrac * h, pl.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = pl.color; ctx.globalAlpha = pl.alpha; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    for (const sp of mt.sparks) {
+      ctx.globalAlpha = clamp(sp.life / sp.maxLife, 0, 1);
+      ctx.fillStyle = sp.color;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
-    // Hero Tug Ship hovering peacefully in Martian sky
-    const px = clamp(s.player.x / 1280, 0.08, 0.92) * w;
-    const py = clamp(s.player.y / 640, 0.12, 0.65) * h;
-    ctx.save(); ctx.translate(px, py); ctx.rotate(s.player.angle);
-    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-14, -13); ctx.lineTo(-8, 0); ctx.lineTo(-14, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Player NASA Tug-Robot hovering in free-roam Mars sky
+    ctx.save();
+    ctx.translate(s.player.x, s.player.y);
+    ctx.rotate(s.player.angle);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(-15, -14); ctx.lineTo(-8, 0); ctx.lineTo(-15, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
+
+    ctx.restore();
+
+    // Directional HUD Guide Arrow toward active construction site when off-screen or distant
+    if (site) {
+      const sx = (site.x - s.camera.x) * s.camera.zoom + w * 0.5;
+      const sy = (site.y - 36 - s.camera.y) * s.camera.zoom + h * 0.5;
+      if (sx < 40 || sx > w - 40 || sy < 70 || sy > h - 110) {
+        const ang = Math.atan2(site.y - 36 - s.player.y, site.x - s.player.x);
+        const distM = Math.round(Math.hypot(site.x - s.player.x, site.y - 36 - s.player.y));
+        const gx = w * 0.5 + Math.cos(ang) * Math.min(w * 0.34, 210);
+        const gy = h * 0.45 + Math.sin(ang) * Math.min(h * 0.25, 120);
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -10); ctx.lineTo(-6, 0); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ctx.font = '900 11px ui-monospace, monospace';
+        ctx.fillStyle = '#fde047';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🔨 OBRA A ${distM}m`, gx, gy + 24);
+      }
+    }
   }
 
   /* =======================================================================

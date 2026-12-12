@@ -42,6 +42,11 @@
       width: 100%;
       height: 100%;
       touch-action: none;
+      transition: filter 0.35s ease, transform 0.35s ease;
+    }
+    #gameCanvas.menu-blur {
+      filter: blur(4.5px) brightness(0.76) saturate(1.15);
+      transform: scale(1.03);
     }
 
     /* Red Alert Screen Vignette */
@@ -1389,12 +1394,247 @@
       background: #02040a;
     }
 
+    /* v1.3.2 Minecraft-Style Start Menu & News Modal */
+    #startOverlay {
+      background: radial-gradient(circle at center, rgba(4, 10, 24, 0.24), rgba(2, 5, 14, 0.56));
+      backdrop-filter: none;
+    }
+    .mc-menu-wrap {
+      width: min(390px, 92vw);
+      max-height: 94vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .mc-title-wrap {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 4px 8px;
+    }
+    .mc-kicker {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #a5f3fc;
+      text-shadow: 0 2px 0 #020617;
+      margin-bottom: 4px;
+    }
+    .mc-title {
+      margin: 0;
+      font-size: clamp(26px, 4.8vw, 38px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.02;
+      text-transform: uppercase;
+      color: #f8fafc;
+      text-shadow:
+        0 4px 0 #0f172a,
+        0 6px 0 #020617,
+        0 0 26px rgba(0, 240, 255, 0.55);
+    }
+    .mc-splash {
+      position: absolute;
+      right: -12px;
+      bottom: -12px;
+      transform: rotate(-16deg);
+      font-size: clamp(11px, 2.2vw, 13.5px);
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 2px 2px 0 #422006, 0 0 12px rgba(253, 224, 71, 0.6);
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      white-space: nowrap;
+      animation: mcSplashPulse 0.72s infinite alternate ease-in-out;
+    }
+    @keyframes mcSplashPulse {
+      from { transform: rotate(-16deg) scale(0.95); }
+      to { transform: rotate(-16deg) scale(1.1); }
+    }
+    .mc-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .mc-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 2px solid #94a3b8;
+      border-top-color: #cbd5e1;
+      border-bottom-width: 4px;
+      border-bottom-color: #1e293b;
+      background: linear-gradient(180deg, rgba(51, 65, 85, 0.92), rgba(30, 41, 59, 0.95));
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 #020617;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      text-decoration: none;
+    }
+    .mc-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    .mc-btn.primary {
+      border-color: #22d3ee;
+      border-top-color: #a5f3fc;
+      border-bottom-color: #0e7490;
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.95), rgba(8, 51, 68, 0.98));
+    }
+    .mc-btn.continue {
+      border-color: #10e890;
+      border-top-color: #a7f3d0;
+      border-bottom-color: #047857;
+      background: linear-gradient(180deg, rgba(5, 150, 105, 0.94), rgba(6, 78, 59, 0.98));
+    }
+    .mc-btn.sandbox {
+      border-color: #c084fc;
+      border-top-color: #e9d5ff;
+      border-bottom-color: #6b21a8;
+      background: linear-gradient(180deg, rgba(126, 34, 206, 0.92), rgba(59, 7, 100, 0.96));
+    }
+    .mc-btn.news {
+      border-color: #38bdf8;
+      border-top-color: #bae6fd;
+      border-bottom-color: #0369a1;
+      background: linear-gradient(180deg, rgba(3, 105, 161, 0.92), rgba(12, 74, 110, 0.96));
+    }
+    .mc-btn.admin {
+      border-color: #fbbf24;
+      border-top-color: #fde68a;
+      border-bottom-color: #92400e;
+      background: linear-gradient(180deg, rgba(146, 64, 14, 0.92), rgba(69, 26, 3, 0.96));
+      color: #fef3c7;
+    }
+    .mc-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      width: 100%;
+    }
+    .mc-records-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(6, 12, 26, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 10.5px;
+    }
+    .mc-rec-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    .mc-ver-foot {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      color: #94a3b8;
+      text-shadow: 0 1px 0 #020617;
+      margin-top: 2px;
+    }
+
+    /* News Changelog Modal */
+    .news-card {
+      width: min(680px, 94vw);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(165deg, rgba(9, 19, 38, 0.96), rgba(4, 9, 20, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 0 42px rgba(56, 189, 248, 0.25);
+      text-align: left;
+    }
+    .news-scroll {
+      overflow-y: auto;
+      max-height: 62vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 12px 0;
+      padding-right: 4px;
+    }
+    .news-entry {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .news-entry.latest {
+      border-color: rgba(253, 224, 71, 0.68);
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+      box-shadow: 0 0 22px rgba(253, 224, 71, 0.14);
+    }
+    .news-entry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .news-ver {
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.05em;
+    }
+    .news-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      background: rgba(253, 224, 71, 0.2);
+      border: 1px solid rgba(253, 224, 71, 0.65);
+      color: #fde047;
+    }
+    .news-badge.old {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+    .news-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .news-list li { margin-bottom: 4px; }
+
     @media (max-width: 720px) {
       .chart-layout { grid-template-columns: 1fr; }
       #starChartCanvas { height: 240px; }
       .ab-btn { min-width: 52px; min-height: 48px; padding: 4px 6px; }
       .mars-btns-row { grid-template-columns: repeat(2, 1fr); }
       .adm-tabs { grid-template-columns: 1fr; }
+    }
+    @media (max-height: 460px) {
+      .mc-menu-wrap { gap: 5px; padding: 6px 8px; }
+      .mc-btn { min-height: 40px; padding: 7px 12px; font-size: 12px; }
+      .mc-splash { right: -4px; bottom: -10px; font-size: 11px; }
     }
     .hidden { display: none !important; }
   </style>
@@ -1516,54 +1756,114 @@
     </div>
     <div class="mars-bar-track"><div class="mars-bar-fill" id="marsBarFill"></div></div>
     <div class="mars-btns-row">
-      <button class="mars-mod-btn" id="btnMarsDomes">🏠 Cúpula<br/>(2 📦 • +10%)</button>
-      <button class="mars-mod-btn" id="btnMarsAtmo">🗼 Torre Atmo<br/>(3 📦 • +15%)</button>
-      <button class="mars-mod-btn" id="btnMarsThermal">🔥 Reactor<br/>(3 📦 • +15%)</button>
-      <button class="mars-mod-btn" id="btnMarsHydro">🌲 Bosques<br/>(4 📦 • +20%)</button>
+      <button class="mars-mod-btn" id="btnMarsDomes">🏠 Cúpula<br/>(6 📦 • +8%)</button>
+      <button class="mars-mod-btn" id="btnMarsAtmo">🗼 Torre Atmo<br/>(9 📦 • +11%)</button>
+      <button class="mars-mod-btn" id="btnMarsThermal">🔥 Reactor<br/>(10 📦 • +13%)</button>
+      <button class="mars-mod-btn" id="btnMarsHydro">🌲 Bosques<br/>(14 📦 • +18%)</button>
       <button class="mars-mod-btn exit" id="btnMarsExit">↩ VOLVER<br/>A ÓRBITA</button>
     </div>
   </div>
 
-  <!-- START SCREEN OVERLAY -->
+  <!-- START SCREEN OVERLAY (MINECRAFT-STYLE VERTICAL STACK) -->
   <div class="overlay" id="startOverlay">
-    <div class="modal-card">
-      <div class="kicker">NASA ORBITAL DEFENSE DIVISION • DYSON PROTOCOL v1.3.0</div>
-      <h1>ORBITAL INTERCEPTOR</h1>
-      <p class="subtitle">
-        Defiende el Sistema Solar y <b>La Luna</b>, recoge <b>Chatarra Espacial</b> para viajar y <b>terraformar Marte</b> con bases y océanos, guarda tu progreso continuo y destruye la <b>Galaxia Xeno</b> en la batalla final interestelar!
-      </p>
-      <div class="record-strip">
-        <div class="record-item">
+    <div class="mc-menu-wrap">
+      <div class="mc-title-wrap">
+        <div class="mc-kicker">DYSON PROTOCOL • EDICIÓN ESPACIAL</div>
+        <h1 class="mc-title">ORBITAL<br/>INTERCEPTOR</h1>
+        <div class="mc-splash" id="menuSplash">¡Marte Free-Roam!</div>
+      </div>
+
+      <div class="mc-stack">
+        <div id="adminSaveBox" class="hidden">
+          <div class="continue-summary" id="adminSaveSummary" style="color:#fde68a;"></div>
+          <button class="mc-btn admin" id="btnContinueAdminSave">👑 CONTINUAR GUARDADO ADMIN</button>
+        </div>
+
+        <div id="continueCampaignBox" class="hidden">
+          <div class="continue-summary" id="continueSummary"></div>
+          <button class="mc-btn continue" id="btnContinueCampaign">▶ CONTINUAR CAMPAÑA GUARDADA</button>
+        </div>
+
+        <button class="mc-btn primary" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
+        <button class="mc-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
+        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.2</button>
+
+        <div class="mc-btn-row">
+          <button class="mc-btn" id="btnOpenTutorial">📖 MANUAL</button>
+          <button class="mc-btn admin" id="btnOpenAdminMenu">⚙️ ADMIN</button>
+        </div>
+
+        <a class="mc-btn hidden" id="btnDownloadApk" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">ANDROID APK</a>
+      </div>
+
+      <div class="mc-records-bar">
+        <div class="mc-rec-cell">
           <span class="stat-label">High Score</span>
           <span class="stat-value" id="menuHighScore">0</span>
         </div>
-        <div class="record-item">
+        <div class="mc-rec-cell">
           <span class="stat-label">Best Tier</span>
           <span class="stat-value amber" id="menuBestTier">TIER 1</span>
         </div>
-        <div class="record-item">
+        <div class="mc-rec-cell">
           <span class="stat-label">Multiverse</span>
           <span class="stat-value" style="color: var(--emerald)" id="menuConquest">UNCLAIMED</span>
         </div>
       </div>
-      <div id="adminSaveBox" class="hidden" style="margin-bottom:8px;">
-        <div class="continue-summary" id="adminSaveSummary" style="color:#fde68a;"></div>
-        <button class="cta-btn admin-save" id="btnContinueAdminSave">👑 CONTINUAR GUARDADO ADMIN</button>
-      </div>
-      <div id="continueCampaignBox" class="hidden" style="margin-bottom:8px;">
-        <div class="continue-summary" id="continueSummary"></div>
-        <button class="cta-btn continue" id="btnContinueCampaign">▶ CONTINUAR CAMPAÑA GUARDADA</button>
-      </div>
-      <div class="btn-row">
-        <button class="cta-btn" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
-        <button class="cta-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
-        <button class="cta-btn secondary" id="btnOpenTutorial">MANUAL</button>
-        <button class="cta-btn admin-btn" id="btnOpenAdminMenu">⚙️ ADMIN</button>
-        <a class="cta-btn secondary hidden" id="btnDownloadApk" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:none;align-items:center;">ANDROID APK</a>
-      </div>
+
+      <div class="mc-ver-foot">Orbital Interceptor v1.3.2 • Guardado Automático Activo</div>
     </div>
   </div>
   <div id="rotateHint">ROTATE TO LANDSCAPE FOR FULL COCKPIT VIEW</div>
+
+  <!-- NEWS / CHANGELOG OVERLAY (v1.3.2 FIRST) -->
+  <div class="overlay hidden" id="newsOverlay">
+    <div class="news-card">
+      <div class="kicker">NOTICIAS DE COMANDO • REGISTRO DE ACTUALIZACIONES</div>
+      <h1 style="font-size: 22px; margin-bottom: 4px;">NOVEDADES ORBITAL INTERCEPTOR</h1>
+      <div class="news-scroll">
+        <div class="news-entry latest">
+          <div class="news-entry-head">
+            <span class="news-ver">🚀 ACTUALIZACIÓN v1.3.2 — REMASTER ESPACIAL</span>
+            <span class="news-badge">🆕 ÚLTIMA VERSIÓN</span>
+          </div>
+          <ul class="news-list">
+            <li><b>Menú Remasterizado Estilo Minecraft:</b> Nueva botonera vertical centrada con texto amarillo animado y un <b>mini gameplay autónomo borroso</b> corriendo en vivo detrás del menú.</li>
+            <li><b>Log de Noticias Oficial:</b> Nueva sección de noticias para revisar todas las novedades de cada versión.</li>
+            <li><b>Viaje Xeno Completo Sin Saltos:</b> La transición del agujero negro ahora muestra cada escala tras la Galaxia Xeno: <b>Grupos de Sistemas Solares Xeno → Sistema Solar Xeno-Prime → Planeta Xeno → Descenso al Terreno</b>.</li>
+            <li><b>Marte Free-Roam + Construcción Directa:</b> Explora libremente un mapa enorme de <b>3200×1700</b> en Marte con cámara libre. Terraformar ahora cuesta más chatarra (6–14 📦) y debes volar con tu nave hasta la baliza holográfica para <b>soldar y construir cada base en vivo</b>.</li>
+            <li><b>Autodefensa de la Estación Espacial:</b> Nueva mejora en el Hangar (<b>$750</b>) que instala torretas automáticas capaces de fijar y destruir asteroides amenazantes y Trojanos.</li>
+          </ul>
+        </div>
+
+        <div class="news-entry">
+          <div class="news-entry-head">
+            <span class="news-ver">🌌 ACTUALIZACIÓN v1.3.0 — CONQUISTA INTERGALÁCTICA</span>
+            <span class="news-badge old">HISTORIAL</span>
+          </div>
+          <ul class="news-list">
+            <li><b>Guardado Continuo + Panel Admin Secreto:</b> Autoguardado completo en Fidelidad y consola Admin con creador de planetas, sistemas solares e historias.</li>
+            <li><b>La Luna y Terraformación de Marte:</b> Órbita lunar interactiva con diorama evolutivo y transformación visual progresiva de Marte hasta su 5.ª era histórica.</li>
+            <li><b>Ultra Boss Galaxia Xeno:</b> Batalla final interestelar afuera de la Galaxia Xeno con planetas aleatorios lanzados, colisiones galácticas y agujero negro de regreso al Sistema Solar.</li>
+          </ul>
+        </div>
+
+        <div class="news-entry">
+          <div class="news-entry-head">
+            <span class="news-ver">⚙️ ACTUALIZACIÓN v1.2.0 — PROTOCOLO DYSON</span>
+            <span class="news-badge old">BASE</span>
+          </div>
+          <ul class="news-list">
+            <li><b>Hangar y Plano Estelar:</b> Mejoras de propulsores, garra, Modo Mecha-Coloso, Dron Aliado, Agujero Negro Portátil y Sobrecarga Supernova.</li>
+            <li><b>Invasión Planetaria y Destrucción de Xeno-Sol:</b> Viaje interestelar por agujero negro y reacción en cadena estelar.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="cta-btn" id="btnCloseNews">VOLVER AL MENÚ</button>
+      </div>
+    </div>
+  </div>
 
   <!-- VISUAL TUTORIAL OVERLAY -->
   <div class="overlay hidden" id="tutorialOverlay">
@@ -3701,7 +4001,7 @@
       s.zoomSeq = {
         active: true,
         t: 0,
-        duration: 24.5,
+        duration: 33.0,
         entryX: s.player.x,
         entryY: s.player.y,
         entryAngle: s.player.angle,
@@ -3711,7 +4011,7 @@
       s.flashColor = '#ffffff';
       s.flashAlpha = 0.72;
       zoomHud.classList.remove('hidden');
-      setBanner(s, 'SINGULARITY BREACH — CROSSING THE MULTIVERSE', 'warn', 25.5);
+      setBanner(s, 'SINGULARITY BREACH — CROSSING THE MULTIVERSE', 'warn', 34.0);
     }
 
     function enterOmniZoom(s) {
@@ -4153,7 +4453,14 @@
 
       if (s.worldPhase === 'MARS_SURFACE') {
         if (window.ORBITAL_V13) {
-          window.ORBITAL_V13.updateMarsTerraforming(s, dt, getMergedStickInput());
+          window.ORBITAL_V13.updateMarsTerraforming(s, dt, getMergedStickInput(), {
+            setBanner,
+            syncHud: syncHudDom,
+            onAutoSave: saveCampaignState,
+            playSuccess: () => audio.playEarthChime(),
+            playVictory: () => audio.playDominicanVictoryFanfare(),
+            playHarvestBlip: () => audio.playHarvestBlip()
+          });
         }
         syncHudDom();
         return;
@@ -4208,7 +4515,7 @@
       const s = sim;
       const extDt = window.ORBITAL_V12_SYS
         ? window.ORBITAL_V12_SYS.updateTimeDilationAndExtras(s, dt, {
-            audio, spawnParticles, addPopup, setBanner, computeTidalState, STATION_POS, EARTH_POS, triggerGameOver
+            audio, spawnParticles, addPopup, setBanner, computeTidalState, STATION_POS, EARTH_POS, triggerGameOver, advanceTierProgress
           })
         : dt;
 
@@ -4890,19 +5197,21 @@
       const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
 
       let stage = 'EVENT HORIZON COLLAPSE';
-      if (u < 0.09) stage = 'SOLAR SYSTEM & SINGULARITY (10¹³ m)';
-      else if (u < 0.20) stage = 'SOLAR CLUSTER • ALPHA CENTAURI (4.37 ly)';
-      else if (u < 0.33) stage = 'MILKY WAY & MOVING ANDROMEDA (10²¹ m)';
-      else if (u < 0.44) stage = 'GALAXY CLUSTER • LOCAL GROUP (10²³ m)';
-      else if (u < 0.55) stage = 'LANIAKEA SUPERCLUSTER (10²⁴ m)';
-      else if (u < 0.65) stage = 'THE OBSERVABLE UNIVERSE (93 Gly)';
-      else if (u < 0.80) stage = 'THE MULTIVERSE — CROSSING BRANES (∞)';
-      else if (u < 0.84) stage = '⚡ 5x DIVE: XENO-SPHERE OBSERVABLE';
-      else if (u < 0.875) stage = '⚡ 5x DIVE: ZORGON-9 SUPERCLUSTER';
-      else if (u < 0.91) stage = '⚡ 5x DIVE: KRYLLIAN NEXUS CLUSTER';
-      else if (u < 0.945) stage = '⚡ 5x DIVE: KRONOS-VORTEX & VEXAR-M7';
-      else if (u < 0.975) stage = '⚡ 5x DIVE: PYRO-VEGA STAR CLUSTER';
-      else stage = '⚡ 5x DIVE: XENO-HOMEWORLD & WHITE HOLE!';
+      if (u < 0.07) stage = 'SOLAR SYSTEM & SINGULARITY (10¹³ m)';
+      else if (u < 0.14) stage = 'SOLAR CLUSTER • ALPHA CENTAURI (4.37 ly)';
+      else if (u < 0.23) stage = 'MILKY WAY & MOVING ANDROMEDA (10²¹ m)';
+      else if (u < 0.31) stage = 'GALAXY CLUSTER • LOCAL GROUP (10²³ m)';
+      else if (u < 0.39) stage = 'LANIAKEA SUPERCLUSTER (10²⁴ m)';
+      else if (u < 0.46) stage = 'THE OBSERVABLE UNIVERSE (93 Gly)';
+      else if (u < 0.55) stage = 'THE MULTIVERSE — CROSSING BRANES (∞)';
+      else if (u < 0.61) stage = '⚡ XENO-PRIME: OBSERVABLE SPHERE';
+      else if (u < 0.67) stage = '⚡ ZORGON-9 SUPERCLUSTER';
+      else if (u < 0.72) stage = '⚡ KRYLLIAN NEXUS GALAXY CLUSTER';
+      else if (u < 0.78) stage = '⚡ GALAXIA XENO: KRONOS-VORTEX & VEXAR-M7';
+      else if (u < 0.85) stage = '⚡ GRUPOS DE SISTEMAS SOLARES XENO';
+      else if (u < 0.91) stage = '⚡ SISTEMA SOLAR XENO-PRIME (XENO-SOL)';
+      else if (u < 0.96) stage = '⚡ PLANETA XENO & AGUJERO BLANCO';
+      else stage = '⚡ DESCENSO ATMOSFÉRICO AL TERRENO!';
 
       zoomScaleLabel.textContent = stage;
       syncHudDom();
@@ -5561,6 +5870,7 @@
         elFuelTitle.textContent = 'Mars Atmo';
         elHullTitle.textContent = 'Colonias';
         const pct = s.marsTerraform ? s.marsTerraform.percent : 0;
+        const hasActiveSite = Boolean(s.marsTerraform && s.marsTerraform.activeSite);
         const cargo = s.gameMode === 'SANDBOX' ? 999 : (s.scrapCargo || 0);
         if (marsProgressLbl) marsProgressLbl.textContent = `🔴 MARTE TERRAFORMADO: ${pct}%`;
         if (marsCargoLbl) marsCargoLbl.textContent = `📦 CHATARRA: ${s.gameMode === 'SANDBOX' ? '∞' : cargo}`;
@@ -5569,13 +5879,15 @@
         const bAtmo = document.getElementById('btnMarsAtmo');
         const bTherm = document.getElementById('btnMarsThermal');
         const bHydro = document.getElementById('btnMarsHydro');
-        if (bDomes) bDomes.disabled = pct >= 100 || cargo < 2;
-        if (bAtmo) bAtmo.disabled = pct >= 100 || cargo < 3;
-        if (bTherm) bTherm.disabled = pct >= 100 || cargo < 3;
-        if (bHydro) bHydro.disabled = pct >= 100 || cargo < 4;
+        if (bDomes) bDomes.disabled = pct >= 100 || hasActiveSite || cargo < 6;
+        if (bAtmo) bAtmo.disabled = pct >= 100 || hasActiveSite || cargo < 9;
+        if (bTherm) bTherm.disabled = pct >= 100 || hasActiveSite || cargo < 10;
+        if (bHydro) bHydro.disabled = pct >= 100 || hasActiveSite || cargo < 14;
         elPrompt.textContent = pct >= 100
           ? '🌿 ¡MARTE TERRAFORMADO AL 100%! MIRA SU 5ª ERA EN EL PLANO ESTELAR'
-          : '🚀 ENTREGA CHATARRA PARA CONSTRUIR CÚPULAS, TORRES Y BOSQUES EN MARTE';
+          : (hasActiveSite
+            ? '🔨 VUELA HASTA LA BALIZA HOLOGRÁFICA Y MANTENTE ENCIMA PARA SOLDAR LA ESTRUCTURA'
+            : '🚀 EXPLORA MARTE EN FREE-ROAM Y SELECCIONA UN MÓDULO PARA SOLDAR');
         elPrompt.classList.add('visible');
         return;
       }
@@ -6891,10 +7203,10 @@
       }
       ctx.globalAlpha = 1;
 
-      // Layer 0 (0.00 -> 0.11): Shrinking Solar System & Black Hole
-      const a0 = alphaWindow(u, -0.05, 0.01, 0.06, 0.11);
+      // Layer 0 (0.00 -> 0.09): Shrinking Solar System & Black Hole
+      const a0 = alphaWindow(u, -0.05, 0.01, 0.05, 0.09);
       if (a0 > 0.01) {
-        const sc0 = Math.pow(0.05, clamp(u / 0.11, 0, 1));
+        const sc0 = Math.pow(0.05, clamp(u / 0.09, 0, 1));
         ctx.save();
         ctx.globalAlpha = a0;
         ctx.translate(cx, cy);
@@ -6914,10 +7226,10 @@
         ctx.restore();
       }
 
-      // Layer 1 (0.07 -> 0.22): Solar System Cluster (featuring Alpha Centauri binary)
-      const a1 = alphaWindow(u, 0.07, 0.11, 0.17, 0.22);
+      // Layer 1 (0.05 -> 0.16): Solar System Cluster (featuring Alpha Centauri binary)
+      const a1 = alphaWindow(u, 0.05, 0.08, 0.12, 0.16);
       if (a1 > 0.01) {
-        const t1 = clamp((u - 0.07) / 0.15, 0, 1);
+        const t1 = clamp((u - 0.05) / 0.11, 0, 1);
         const sc1 = 1.65 * Math.pow(0.24, t1);
         ctx.save();
         ctx.globalAlpha = a1;
@@ -6992,10 +7304,10 @@
         ctx.restore();
       }
 
-      // Layer 2 (0.17 -> 0.35): Milky Way Spiral Galaxy + Noticeably Moving Andromeda (M31)
-      const a2 = alphaWindow(u, 0.17, 0.22, 0.29, 0.35);
+      // Layer 2 (0.12 -> 0.25): Milky Way Spiral Galaxy + Noticeably Moving Andromeda (M31)
+      const a2 = alphaWindow(u, 0.12, 0.16, 0.21, 0.25);
       if (a2 > 0.01) {
-        const t2 = clamp((u - 0.17) / 0.18, 0, 1);
+        const t2 = clamp((u - 0.12) / 0.13, 0, 1);
         const sc2 = 1.95 * Math.pow(0.14, t2);
         ctx.save();
         ctx.globalAlpha = a2;
@@ -7067,7 +7379,7 @@
         ctx.stroke();
         ctx.restore();
 
-        if (u > 0.19 && u < 0.34) {
+        if (u > 0.14 && u < 0.24) {
           ctx.save();
           ctx.globalAlpha = a2;
           ctx.font = '800 11px ui-monospace, monospace';
@@ -7080,10 +7392,10 @@
         }
       }
 
-      // Layer 3 (0.30 -> 0.46): Galaxy Cluster (Local Group)
-      const a3 = alphaWindow(u, 0.30, 0.35, 0.41, 0.46);
+      // Layer 3 (0.21 -> 0.33): Galaxy Cluster (Local Group)
+      const a3 = alphaWindow(u, 0.21, 0.25, 0.29, 0.33);
       if (a3 > 0.01) {
-        const t3 = clamp((u - 0.30) / 0.16, 0, 1);
+        const t3 = clamp((u - 0.21) / 0.12, 0, 1);
         const sc3 = 2.0 * Math.pow(0.26, t3);
         ctx.save();
         ctx.globalAlpha = a3;
@@ -7127,10 +7439,10 @@
         ctx.restore();
       }
 
-      // Layer 4 (0.41 -> 0.57): Laniakea Supercluster
-      const a4 = alphaWindow(u, 0.41, 0.46, 0.52, 0.57);
+      // Layer 4 (0.29 -> 0.41): Laniakea Supercluster
+      const a4 = alphaWindow(u, 0.29, 0.33, 0.37, 0.41);
       if (a4 > 0.01) {
-        const t4 = clamp((u - 0.41) / 0.16, 0, 1);
+        const t4 = clamp((u - 0.29) / 0.12, 0, 1);
         const sc4 = 1.9 * Math.pow(0.22, t4);
         ctx.save();
         ctx.globalAlpha = a4;
@@ -7168,11 +7480,11 @@
         ctx.restore();
       }
 
-      // Layer 5 (0.52 -> 0.67): Observable Universe Sphere shrinking smoothly into OUR UNIVERSE bubble inside the Multiverse!
-      const a5 = alphaWindow(u, 0.52, 0.57, 0.63, 0.67);
+      // Layer 5 (0.37 -> 0.48): Observable Universe Sphere shrinking into OUR UNIVERSE bubble inside the Multiverse!
+      const a5 = alphaWindow(u, 0.37, 0.41, 0.45, 0.48);
       if (a5 > 0.01) {
-        const t5 = clamp((u - 0.52) / 0.15, 0, 1);
-        const sc5 = 1.65 * Math.pow(0.108, t5); // At end, 240 * sc5 === 95 * 0.45 (exact Multiverse sphere size!)
+        const t5 = clamp((u - 0.37) / 0.11, 0, 1);
+        const sc5 = 1.65 * Math.pow(0.108, t5);
         ctx.save();
         ctx.globalAlpha = a5;
         ctx.translate(cx, cy);
@@ -7189,14 +7501,14 @@
         ctx.restore();
       }
 
-      // Layer 6 (0.64 -> 0.84): THE MULTIVERSE (keeps Observable Universe cosmic web visibly preserved INSIDE "OUR UNIVERSE"!)
-      const a6 = alphaWindow(u, 0.64, 0.67, 0.78, 0.84);
+      // Layer 6 (0.45 -> 0.58): THE MULTIVERSE (pans smoothly onto XENO-PRIME UNIVERSE!)
+      const a6 = alphaWindow(u, 0.45, 0.48, 0.54, 0.58);
       if (a6 > 0.01) {
-        const panT = clamp((u - 0.67) / 0.11, 0, 1);
+        const panT = clamp((u - 0.48) / 0.06, 0, 1);
         const easePan = panT * panT * (3 - 2 * panT);
         const focusX = 340 * easePan;
         const focusY = -180 * easePan;
-        const sc6 = u < 0.77 ? (0.45 + easePan * 0.42) : (0.87 + ((u - 0.77) / 0.07) * 4.5);
+        const sc6 = u < 0.54 ? (0.45 + easePan * 0.42) : (0.87 + ((u - 0.54) / 0.04) * 3.8);
 
         ctx.save();
         ctx.globalAlpha = a6;
@@ -7239,14 +7551,14 @@
         ctx.restore();
       }
 
-      // Layer 7 (0.80 -> 0.98): FAST ~5x FLUID REVERSE ZOOM-IN THROUGH RIVAL ALIEN UNIVERSE (XENO-PRIME)
-      if (u >= 0.79 && u <= 0.99) {
-        const wt = clamp((u - 0.80) / 0.18, 0, 1);
+      // Layer 7 (0.54 -> 0.96): EXTENDED XENO-PRIME UNIVERSE INBOUND DIVE (NO SKIPPING!)
+      if (u >= 0.535 && u <= 0.97) {
+        const wt = clamp((u - 0.54) / 0.42, 0, 1);
 
-        // 7a. Xeno-Sphere Observable (zooming in)
-        const ax0 = alphaWindow(wt, 0.00, 0.05, 0.18, 0.28);
+        // 7a. Xeno-Sphere Observable
+        const ax0 = alphaWindow(wt, 0.00, 0.03, 0.11, 0.17);
         if (ax0 > 0.01) {
-          const sx0 = 0.55 * Math.pow(4.6, clamp(wt / 0.28, 0, 1));
+          const sx0 = 0.55 * Math.pow(4.6, clamp(wt / 0.17, 0, 1));
           ctx.save();
           ctx.globalAlpha = ax0;
           ctx.translate(cx, cy);
@@ -7255,10 +7567,10 @@
           ctx.restore();
         }
 
-        // 7b. Zorgon-9 Alien Supercluster Filaments (zooming in)
-        const ax1 = alphaWindow(wt, 0.16, 0.24, 0.38, 0.48);
+        // 7b. Zorgon-9 Alien Supercluster Filaments
+        const ax1 = alphaWindow(wt, 0.12, 0.17, 0.24, 0.30);
         if (ax1 > 0.01) {
-          const lx1 = clamp((wt - 0.16) / 0.32, 0, 1);
+          const lx1 = clamp((wt - 0.12) / 0.18, 0, 1);
           const sx1 = 0.35 * Math.pow(6.2, lx1);
           ctx.save();
           ctx.globalAlpha = ax1;
@@ -7286,10 +7598,10 @@
           ctx.restore();
         }
 
-        // 7c. Kryllian Nexus Alien Galaxy Cluster (zooming in)
-        const ax2 = alphaWindow(wt, 0.36, 0.45, 0.57, 0.67);
+        // 7c. Kryllian Nexus Alien Galaxy Cluster
+        const ax2 = alphaWindow(wt, 0.25, 0.30, 0.37, 0.43);
         if (ax2 > 0.01) {
-          const lx2 = clamp((wt - 0.36) / 0.31, 0, 1);
+          const lx2 = clamp((wt - 0.25) / 0.18, 0, 1);
           const sx2 = 0.38 * Math.pow(6.0, lx2);
           ctx.save();
           ctx.globalAlpha = ax2;
@@ -7316,11 +7628,11 @@
           ctx.restore();
         }
 
-        // 7d. Kronos-Vortex & Moving Twin Alien Galaxy Vexar-M7 (zooming in)
-        const ax3 = alphaWindow(wt, 0.56, 0.64, 0.77, 0.87);
+        // 7d. Galaxia Xeno (Kronos-Vortex & Moving Twin Alien Galaxy Vexar-M7)
+        const ax3 = alphaWindow(wt, 0.38, 0.43, 0.51, 0.57);
         if (ax3 > 0.01) {
-          const lx3 = clamp((wt - 0.56) / 0.31, 0, 1);
-          const sx3 = 0.34 * Math.pow(6.8, lx3);
+          const lx3 = clamp((wt - 0.38) / 0.19, 0, 1);
+          const sx3 = 0.34 * Math.pow(6.4, lx3);
           ctx.save();
           ctx.globalAlpha = ax3;
           ctx.translate(cx, cy);
@@ -7343,7 +7655,6 @@
           }
           ctx.restore();
 
-          // Companion alien spiral Vexar-M7 gliding outward as we dive in
           const vx = 250 + lx3 * 160;
           const vy = -140 - lx3 * 85;
           ctx.save();
@@ -7360,25 +7671,42 @@
           ctx.restore();
         }
 
-        // 7e. Pyro-Vega Binary Star Cluster (zooming in fast)
-        const ax4 = alphaWindow(wt, 0.74, 0.81, 0.91, 1.0);
+        // 7e. GRUPOS DE SISTEMAS SOLARES XENO (Pyro-Vega Binary, Zarth-IX, Nexora-4 -> Xeno-Prime Target)
+        const ax4 = alphaWindow(wt, 0.52, 0.57, 0.67, 0.73);
         if (ax4 > 0.01) {
-          const lx4 = clamp((wt - 0.74) / 0.26, 0, 1);
-          const sx4 = 0.42 * Math.pow(5.5, lx4);
+          const lx4 = clamp((wt - 0.52) / 0.21, 0, 1);
+          const sx4 = 0.48 * Math.pow(4.8, lx4);
           ctx.save();
           ctx.globalAlpha = ax4;
           ctx.translate(cx, cy);
           ctx.scale(sx4, sx4);
+
+          // Highlighted Central Xeno-Prime Star System Beacon!
+          const xsGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
+          xsGlow.addColorStop(0, '#ffffff');
+          xsGlow.addColorStop(0.35, '#f43f5e');
+          xsGlow.addColorStop(0.75, 'rgba(168, 85, 247, 0.35)');
+          xsGlow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = xsGlow;
+          ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+          ctx.lineWidth = 1.4 / Math.max(0.4, sx4);
+          ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = '900 10px ui-monospace, monospace';
+          ctx.fillStyle = '#fda4af';
+          ctx.textAlign = 'center';
+          ctx.fillText('SISTEMA XENO-PRIME', 0, 32);
+
           for (const st of cd.xenoNeighbors) {
             if (st.isBinary) {
               const ba = s.time * 3.8;
               ctx.fillStyle = '#f43f5e';
-              ctx.beginPath(); ctx.arc(st.x + Math.cos(ba) * 6, st.y + Math.sin(ba) * 6, 5.2, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(st.x + Math.cos(ba) * 6, st.y + Math.sin(ba) * 6, 5.4, 0, Math.PI * 2); ctx.fill();
               ctx.fillStyle = '#facc15';
-              ctx.beginPath(); ctx.arc(st.x - Math.cos(ba) * 6, st.y - Math.sin(ba) * 6, 4.2, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(st.x - Math.cos(ba) * 6, st.y - Math.sin(ba) * 6, 4.4, 0, Math.PI * 2); ctx.fill();
             } else {
               ctx.fillStyle = st.c1;
-              ctx.beginPath(); ctx.arc(st.x, st.y, st.r * 1.4, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(st.x, st.y, st.r * 1.45, 0, Math.PI * 2); ctx.fill();
             }
             if (st.label) {
               ctx.font = '800 9px ui-monospace, monospace';
@@ -7389,21 +7717,62 @@
           }
           ctx.restore();
         }
+
+        // 7f. SISTEMA SOLAR XENO-PRIME COMPLETO (Xeno-Sol + 5 Orbiting Alien Planets!)
+        const ax5 = alphaWindow(wt, 0.68, 0.74, 0.87, 0.94);
+        if (ax5 > 0.01 && window.ORBITAL_V12) {
+          const lx5 = clamp((wt - 0.68) / 0.26, 0, 1);
+          const alienBodies = window.ORBITAL_V12.ALIEN_BODIES || [];
+          const targetPlanet = alienBodies.find(b => b.id === 'kryllia') || alienBodies[1];
+          const tAng = targetPlanet ? (targetPlanet.angle + s.time * targetPlanet.speed * 0.45) : 0.7;
+          const tOrbit = targetPlanet ? targetPlanet.mapOrbit : 78;
+          const focusPx = targetPlanet ? Math.cos(tAng) * tOrbit : 0;
+          const focusPy = targetPlanet ? Math.sin(tAng) * tOrbit * 0.68 : 0;
+          const panMix = clamp((lx5 - 0.38) / 0.62, 0, 1);
+          const easePan = panMix * panMix * (3 - 2 * panMix);
+          const sx5 = 0.72 + Math.pow(lx5, 1.35) * 3.8;
+
+          ctx.save();
+          ctx.globalAlpha = ax5;
+          ctx.translate(cx, cy);
+          ctx.scale(sx5, sx5);
+          ctx.translate(-focusPx * easePan, -focusPy * easePan);
+
+          for (const ab of alienBodies) {
+            if (!ab.isStar) {
+              ctx.strokeStyle = 'rgba(244, 63, 94, 0.42)';
+              ctx.lineWidth = 1.4 / Math.max(0.5, sx5);
+              ctx.setLineDash([4, 5]);
+              ctx.beginPath(); ctx.ellipse(0, 0, ab.mapOrbit, ab.mapOrbit * 0.68, 0, 0, Math.PI * 2); ctx.stroke();
+              ctx.setLineDash([]);
+            }
+            const ang = ab.isStar ? 0 : (ab.angle + s.time * ab.speed * 0.45);
+            const bx = ab.isStar ? 0 : Math.cos(ang) * ab.mapOrbit;
+            const by = ab.isStar ? 0 : Math.sin(ang) * ab.mapOrbit * 0.68;
+            const rad = ab.isStar ? 24 : Math.max(8, ab.r * 0.72);
+            window.ORBITAL_V12.drawTexturedPlanet(ctx, ab, bx, by, rad, s.time, true);
+            ctx.font = '800 8px ui-monospace, monospace';
+            ctx.fillStyle = ab.isStar ? '#fda4af' : '#e2e8f0';
+            ctx.textAlign = 'center';
+            ctx.fillText(ab.name, bx, by + rad + 10);
+          }
+          ctx.restore();
+        }
       }
 
-      // Layer 8 (0.93 -> 1.00): Alien Planet Homeworld + Blazing Mini White Hole Outside
-      const a8 = alphaWindow(u, 0.93, 0.96, 1.0, 1.05);
+      // Layer 8 (0.89 -> 0.965): Close Xeno Planet Approach + Blazing White Hole Outside
+      const a8 = alphaWindow(u, 0.89, 0.915, 0.945, 0.968);
       if (a8 > 0.01) {
-        const t8 = clamp((u - 0.93) / 0.07, 0, 1);
+        const t8 = clamp((u - 0.89) / 0.075, 0, 1);
         ctx.save();
         ctx.globalAlpha = a8;
         const planetY = viewH + 260 - t8 * 340;
-        const pGrad = ctx.createRadialGradient(cx - 120, planetY - 120, 40, cx, planetY, 440);
+        const pGrad = ctx.createRadialGradient(cx - 120, planetY - 120, 40, cx, planetY, 440 + t8 * 140);
         pGrad.addColorStop(0, '#a855f7');
         pGrad.addColorStop(0.5, '#6b21a8');
         pGrad.addColorStop(1, '#1e062c');
         ctx.fillStyle = pGrad;
-        ctx.beginPath(); ctx.arc(cx, planetY, 440, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, planetY, 440 + t8 * 140, 0, Math.PI * 2); ctx.fill();
 
         const whY = viewH * 0.28;
         const whR = 14 + t8 * 34;
@@ -7414,6 +7783,42 @@
         whG.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = whG;
         ctx.beginPath(); ctx.arc(cx, whY, whR * 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Layer 9 (0.945 -> 1.00): Atmospheric Entry & Descent to Alien Terrain!
+      const a9 = alphaWindow(u, 0.942, 0.962, 1.0, 1.05);
+      if (a9 > 0.01) {
+        const t9 = clamp((u - 0.942) / 0.058, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a9;
+        const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+        sky.addColorStop(0, '#09041c');
+        sky.addColorStop(0.55, '#3b0764');
+        sky.addColorStop(1, '#be185d');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Speed wind streaks rushing past ship during atmospheric drop
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.42)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 24; i++) {
+          const sx = (i * 97 + s.time * 40) % viewW;
+          const sy = ((i * 61 - s.time * 780) % viewH + viewH) % viewH;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy + 54); ctx.stroke();
+        }
+
+        // Alien terrain horizon rising cleanly into view at bottom!
+        const groundTop = viewH * (1.02 - t9 * 0.28);
+        const gGrad = ctx.createLinearGradient(0, groundTop, 0, viewH);
+        gGrad.addColorStop(0, '#701a75');
+        gGrad.addColorStop(1, '#1e062c');
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(0, groundTop, viewW, viewH - groundTop + 40);
+
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, groundTop); ctx.lineTo(viewW, groundTop); ctx.stroke();
         ctx.restore();
       }
     }
@@ -8735,6 +9140,33 @@
       }
     });
 
+    const newsOverlay = document.getElementById('newsOverlay');
+    const MENU_SPLASH_LIST = [
+      '¡Marte Free-Roam!',
+      '¡Edición v1.3.2!',
+      '¡Autodefensa Orbital!',
+      '¡Xeno-Prime Sin Saltos!',
+      '¡Construye con tu Nave!'
+    ];
+    let menuSplashIdx = 0;
+    const elMenuSplash = document.getElementById('menuSplash');
+    setInterval(() => {
+      if (elMenuSplash && appState === STATE.MENU) {
+        menuSplashIdx = (menuSplashIdx + 1) % MENU_SPLASH_LIST.length;
+        elMenuSplash.textContent = MENU_SPLASH_LIST[menuSplashIdx];
+      }
+    }, 3400);
+
+    document.getElementById('btnOpenNews')?.addEventListener('click', () => {
+      audio.unlock();
+      startOverlay.classList.add('hidden');
+      if (newsOverlay) newsOverlay.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseNews')?.addEventListener('click', () => {
+      if (newsOverlay) newsOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    });
+
     document.getElementById('btnOpenTutorial').addEventListener('click', () => {
       audio.unlock();
       startOverlay.classList.add('hidden');
@@ -8748,6 +9180,7 @@
     document.getElementById('btnMenu').addEventListener('click', () => {
       gameOverOverlay.classList.add('hidden');
       startOverlay.classList.remove('hidden');
+      sim = createInitialSim(selectedGameMode);
       appState = STATE.MENU;
       updateMenuRecords();
     });
@@ -8799,6 +9232,11 @@
         exitMarsToOrbit(sim);
         return true;
       }
+      if (newsOverlay && !newsOverlay.classList.contains('hidden')) {
+        newsOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        return true;
+      }
       if (!tutorialOverlay.classList.contains('hidden')) {
         tutorialOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden');
@@ -8807,6 +9245,7 @@
       if (appState === STATE.VICTORY) {
         victoryOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden');
+        sim = createInitialSim(selectedGameMode);
         appState = STATE.MENU;
         return true;
       }
@@ -8821,6 +9260,107 @@
       return false;
     };
 
+    // Autonomous Live Mini-Gameplay Backdrop for Start Menu
+    function updateMenuDemo(dt) {
+      const s = sim;
+      if (!s || s.worldPhase !== 'ORBITAL') return;
+      s.time += dt;
+      s.station.ringAngle += dt * 0.45;
+      s.blackHole.spin += dt * 1.25;
+
+      // Orbit Moon & Solar Planets
+      if (s.moon) {
+        const mSpd = s.moon.behindEarth ? s.moon.speed * 1.85 : s.moon.speed;
+        s.moon.angle += mSpd * dt;
+        s.moon.x = EARTH_POS.x + Math.cos(s.moon.angle) * 1080;
+        s.moon.y = EARTH_POS.y + Math.sin(s.moon.angle) * 1950;
+        s.moon.behindEarth = s.moon.y > (EARTH_POS.y - EARTH_POS.r + 36);
+      }
+      for (const pl of s.planets) {
+        pl.angle += pl.speed * dt * 0.85;
+        pl.x = SUN_POS.x + Math.cos(pl.angle) * pl.orbitR;
+        pl.y = SUN_POS.y + Math.sin(pl.angle) * pl.orbitR * 0.56;
+      }
+      for (const sat of s.satellites) {
+        sat.x += sat.vx * dt;
+        if (sat.x > 2900) sat.x = 120;
+        if (sat.x < 120) sat.x = 2900;
+      }
+
+      // Autonomous Tug Ship patrolling around Station & harvesting nearby scrap
+      const p = s.player;
+      const orbitTargetX = STATION_POS.x + Math.cos(s.time * 0.42) * 290;
+      const orbitTargetY = STATION_POS.y + Math.sin(s.time * 0.55) * 170 - 30;
+      let goalX = orbitTargetX;
+      let goalY = orbitTargetY;
+      let closestDeb = null;
+      let closestD = 340;
+      for (const deb of s.debris) {
+        const dd = Math.hypot(deb.x - STATION_POS.x, deb.y - STATION_POS.y);
+        if (dd < closestD) {
+          closestD = dd;
+          closestDeb = deb;
+        }
+      }
+      if (closestDeb) {
+        goalX = closestDeb.x;
+        goalY = closestDeb.y;
+      }
+      const dx = goalX - p.x;
+      const dy = goalY - p.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const desiredVx = (dx / dist) * Math.min(210, dist * 1.4);
+      const desiredVy = (dy / dist) * Math.min(210, dist * 1.4);
+      p.vx += (desiredVx - p.vx) * Math.min(1, dt * 3.2);
+      p.vy += (desiredVy - p.vy) * Math.min(1, dt * 3.2);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.angle = Math.atan2(p.vy, p.vx);
+
+      if (Math.random() < 0.45) {
+        const bx = p.x - Math.cos(p.angle) * 20;
+        const by = p.y - Math.sin(p.angle) * 20;
+        spawnParticles(s, bx, by, -p.vx * 0.35, -p.vy * 0.35, '#00f0ff', 1, 2.2, 0.28);
+      }
+
+      for (let i = s.debris.length - 1; i >= 0; i--) {
+        const deb = s.debris[i];
+        deb.x += deb.vx * dt;
+        deb.y += deb.vy * dt;
+        deb.rot += deb.vRot * dt;
+        const dp = Math.hypot(p.x - deb.x, p.y - deb.y);
+        if (dp < 150) {
+          deb.beingPulled = true;
+          deb.pulledBy = 'PLAYER';
+          deb.x += ((p.x - deb.x) / Math.max(1, dp)) * 220 * dt;
+          deb.y += ((p.y - deb.y) / Math.max(1, dp)) * 220 * dt;
+          if (dp < 28) {
+            spawnParticles(s, deb.x, deb.y, 0, 0, '#fde047', 6, 2.5, 0.35);
+            s.debris.splice(i, 1);
+            continue;
+          }
+        } else {
+          deb.beingPulled = false;
+        }
+      }
+      while (s.debris.length < 24) spawnDebris(s);
+
+      for (let i = s.particles.length - 1; i >= 0; i--) {
+        const pt = s.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) s.particles.splice(i, 1);
+      }
+
+      // Gently frame the Orbital Sector + Tug Ship
+      const camTargetX = STATION_POS.x * 0.62 + p.x * 0.38;
+      const camTargetY = STATION_POS.y * 0.65 + p.y * 0.35;
+      s.camera.x += (camTargetX - s.camera.x) * Math.min(1, dt * 2.5);
+      s.camera.y += (camTargetY - s.camera.y) * Math.min(1, dt * 2.5);
+      s.camera.zoom += (0.88 - s.camera.zoom) * Math.min(1, dt * 2.0);
+    }
+
     // Main 60 FPS Animation Loop
     sim = createInitialSim('FIDELITY');
     let lastTs = performance.now();
@@ -8831,10 +9371,15 @@
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
 
+      if (canvas) {
+        canvas.classList.toggle('menu-blur', appState === STATE.MENU);
+      }
+
       if (appState === STATE.PLAYING) {
         updateSim(dt);
+      } else if (appState === STATE.MENU && sim) {
+        updateMenuDemo(dt);
       } else if (sim) {
-        // Gentle star, planet & station rotation behind title overlay
         sim.time += dt;
         sim.station.ringAngle += dt * 0.25;
         for (const pl of sim.planets) {
