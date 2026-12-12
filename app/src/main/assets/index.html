@@ -629,6 +629,36 @@
       #joystickBase { width: 108px; height: 108px; }
       #joystickKnob { width: 46px; height: 46px; }
     }
+
+    @media (max-width: 680px) {
+      #topHud { flex-wrap: wrap; gap: 6px; }
+      .gauge-box { min-width: 108px; }
+      #alertBanner { order: 3; flex-basis: 100%; max-width: 100%; font-size: 10px; }
+      .tut-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      #joystickZone { width: 118px; height: 118px; left: 8px; bottom: 10px; }
+      #joystickBase { width: 98px; height: 98px; }
+      #joystickKnob { width: 42px; height: 42px; }
+      #actionCluster { right: 8px; bottom: 10px; transform: scale(0.84); transform-origin: bottom right; }
+    }
+
+    #rotateHint {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(8, 20, 40, 0.88);
+      border: 1px solid rgba(255, 176, 32, 0.55);
+      color: var(--amber);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -730,9 +760,11 @@
       <div class="btn-row">
         <button class="cta-btn" id="btnLaunch">LAUNCH MISSION</button>
         <button class="cta-btn secondary" id="btnOpenTutorial">FLIGHT MANUAL</button>
+        <a class="cta-btn secondary hidden" id="btnDownloadApk" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:none;align-items:center;">ANDROID APK</a>
       </div>
     </div>
   </div>
+  <div id="rotateHint">ROTATE TO LANDSCAPE FOR FULL COCKPIT VIEW</div>
 
   <!-- VISUAL TUTORIAL OVERLAY -->
   <div class="overlay hidden" id="tutorialOverlay">
@@ -744,28 +776,28 @@
           <div class="tut-badge amber">◈</div>
           <div>
             <div class="tut-title">1. Harvest Debris (Refuel)</div>
-            <div class="tut-desc">Hold <b>HARVEST</b> near space scrap &amp; micrometeorites to refill Fusion Fuel. Avoid blue <b>NASA Satellites</b> or lose points!</div>
+            <div class="tut-desc">Hold <b>HARVEST</b> (or <b>H</b>) near space scrap &amp; micrometeorites to refill Fusion Fuel. Avoid blue <b>NASA Satellites</b> or lose points!</div>
           </div>
         </div>
         <div class="tut-card">
           <div class="tut-badge">⬡</div>
           <div>
             <div class="tut-title">2. Dyson Claw &amp; Push-Pull</div>
-            <div class="tut-desc">Fly near incoming objects and tap <b>DYSON CLAW</b>. Hold <b>BRAKE</b> &amp; steer to cancel momentum and tow them into the central Bay.</div>
+            <div class="tut-desc">Fly near incoming objects (<b>WASD</b>/Stick) and tap <b>DYSON CLAW</b> (<b>G</b>). Hold <b>BRAKE</b> (<b>Space</b>) to cancel momentum into the Bay.</div>
           </div>
         </div>
         <div class="tut-card">
           <div class="tut-badge green">⌖</div>
           <div>
             <div class="tut-title">3. X-Ray Scan &amp; Earth Drop</div>
-            <div class="tut-desc">Inside the expanding Station Bay, tap <b>X-RAY SCAN</b>. Safe asteroids (70%) get heat shields &amp; AI parachutes down to Earth.</div>
+            <div class="tut-desc">Inside the expanding Station Bay, tap <b>X-RAY SCAN</b> (<b>X</b>). Safe asteroids (70%) get heat shields &amp; AI parachutes down to Earth.</div>
           </div>
         </div>
         <div class="tut-card">
           <div class="tut-badge red">⚡</div>
           <div>
             <div class="tut-title">4. Red Alert &amp; 0.1c Mass Driver</div>
-            <div class="tut-desc">Trojan threats (30% &amp; Tier Bosses) trigger <b>RED ALERT</b>. Aim the Mass Driver at the <b>Sun</b> (avoid Earth &amp; satellites) and fire! Uses 85% fuel.</div>
+            <div class="tut-desc">Trojan threats (30% &amp; Bosses) trigger <b>RED ALERT</b>. Aim the Mass Driver at the <b>Sun</b> (avoid Earth &amp; satellites) and fire (<b>F</b>)! Uses 85% fuel.</div>
           </div>
         </div>
       </div>
@@ -1130,9 +1162,26 @@
       canvas.width = Math.floor(viewW * dpr);
       canvas.height = Math.floor(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const rotHint = document.getElementById('rotateHint');
+      if (rotHint) {
+        rotHint.style.display = (viewH > viewW && window.matchMedia('(pointer: coarse)').matches) ? 'block' : 'none';
+      }
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
+
+    // Show Android APK Releases link when hosted on GitHub Pages
+    (function setupGithubApkLink() {
+      const btnApk = document.getElementById('btnDownloadApk');
+      if (!btnApk) return;
+      if (window.location.hostname.endsWith('.github.io')) {
+        const owner = window.location.hostname.split('.')[0];
+        const parts = window.location.pathname.split('/').filter(Boolean);
+        const repo = parts.length > 0 ? parts[0] : (owner + '.github.io');
+        btnApk.href = 'https://github.com/' + owner + '/' + repo + '/releases';
+        btnApk.style.display = 'inline-flex';
+      }
+    })();
 
     function syncMuteIcon() {
       btnMute.textContent = audio.muted ? '🔇' : '🔊';
@@ -1541,6 +1590,7 @@
 
     // Keyboard Fallback for testing / desktop / Chromebook
     window.addEventListener('keydown', (e) => {
+      audio.unlock();
       input.keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); input.brake = true; }
       if (e.code === 'KeyH') input.harvest = true;
