@@ -60,9 +60,9 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.4-r${{ github.run_number }}
-          name: "Orbital Interceptor: Dyson Protocol v1.3.4 (Build #${{ github.run_number }})"
-          body: "Versión v1.3.4 — Corrección de errores en WebView, eliminación de configuraciones obsoletas, blindaje ante excepciones y suite de pruebas unitarias 100% verificada."
+          tag_name: v2.0.0-r${{ github.run_number }}
+          name: "Orbital Interceptor: Dyson Protocol v2.0.0 (Build #${{ github.run_number }})"
+          body: "Versión v2.0.0 — ¡Actualización masiva de Multijugador! Añade Multijugador Online con salas de 4 letras, nombres de usuario personalizados, lista pública de salas y unirse rápido, más Multijugador Local en Pantalla Dividida (estilo Minecraft PS3) y 3 modos de juego (PvP, Co-op y Scrap Rush) con control 100% manual."
           files: Orbital-Interceptor-Dyson-Protocol.apk
           make_latest: true
           overwrite_files: true

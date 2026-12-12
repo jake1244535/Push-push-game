@@ -1815,7 +1815,8 @@
 
         <button class="mc-btn primary" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
         <button class="mc-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
-        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.4</button>
+        <button class="mc-btn update" id="btnOpenMultiplayerModal" style="border-color: #38bdf8; background: linear-gradient(180deg, rgba(3, 105, 161, 0.94), rgba(12, 74, 110, 0.98)); color: #e0f2fe;">👥 MULTIJUGADOR (ONLINE &amp; LOCAL) [BETA]</button>
+        <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v2.0.0</button>
         <button class="mc-btn update" id="btnOpenUpdateModal">📥 ACTUALIZAR APK DIRECTO</button>
 
         <div class="mc-btn-row">
@@ -1841,12 +1842,12 @@
         </div>
       </div>
 
-      <div class="mc-ver-foot">Orbital Interceptor v1.3.4 • Guardado Automático Activo</div>
+      <div class="mc-ver-foot">Orbital Interceptor v2.0.0 • Multijugador Online &amp; Local Activo</div>
     </div>
   </div>
   <div id="rotateHint">ROTATE TO LANDSCAPE FOR FULL COCKPIT VIEW</div>
 
-  <!-- NEWS / CHANGELOG OVERLAY (v1.3.4 FIRST) -->
+  <!-- NEWS / CHANGELOG OVERLAY (v2.0.0 FIRST) -->
   <div class="overlay hidden" id="newsOverlay">
     <div class="news-card">
       <div class="kicker">NOTICIAS DE COMANDO • REGISTRO DE ACTUALIZACIONES</div>
@@ -1854,8 +1855,27 @@
       <div class="news-scroll">
         <div class="news-entry latest">
           <div class="news-entry-head">
+            <span class="news-ver">🌟 ACTUALIZACIÓN v2.0.0 — MULTIJUGADOR ONLINE & LOCAL</span>
+            <span class="news-badge">🆕 VERSIÓN MAJOR 2.0</span>
+          </div>
+          <ul class="news-list">
+            <li><b>Multijugador Online con Salas & Username:</b> Perfil personal de usuario (Username), creación de salas con código alfanumérico de 4 letras, lista pública de salas en tiempo real y botón de <b>Unirse Rápido</b>.</li>
+            <li><b>Multijugador Local en Pantalla Dividida:</b> Disfruta en el mismo dispositivo de una vista simultánea de dos mitades horizontales (estilo Minecraft PS3 Co-op) con controles táctiles duales independientes.</li>
+            <li><b>3 Modos de Juego Multijugador:</b>
+              <ul>
+                <li><b>⚔️ Duelo Espacial (PvP):</b> Combate 1v1 con naves independientes.</li>
+                <li><b>🛡️ Campaña Co-op:</b> Defensa conjunta y coordinada de la Estación Espacial.</li>
+                <li><b>📦 Carrera de Chatarra (Scrap Rush):</b> Competencia contrarreloj de recolección manual.</li>
+              </ul>
+            </li>
+            <li><b>Regla de Habilidad Pura:</b> Sin auto-recolección (autoHarvest); cada jugador debe pilotar y usar su garra Dyson de forma 100% manual.</li>
+          </ul>
+        </div>
+
+        <div class="news-entry">
+          <div class="news-entry-head">
             <span class="news-ver">🛠️ ACTUALIZACIÓN v1.3.4 — PARCHE DE ERRORES & ESTABILIDAD</span>
-            <span class="news-badge">🆕 ÚLTIMA VERSIÓN</span>
+            <span class="news-badge old">HISTORIAL</span>
           </div>
           <ul class="news-list">
             <li><b>Ajuste de Logs del Motor Chromium:</b> Se enrutaron los mensajes de depuración de WebView hacia el logcat de Android y se añadieron escuchas globales de seguridad para capturar avisos del sistema (como <i>Seed missing signature</i>) sin interrumpir la partida.</li>
@@ -1970,8 +1990,73 @@
     </div>
   </div>
 
-  <!-- VISUAL TUTORIAL OVERLAY -->
-  <div class="overlay hidden" id="tutorialOverlay">
+  <!-- MULTIPLAYER HUB OVERLAY (ONLINE ROOMS & LOCAL SPLIT-SCREEN) -->
+  <div class="overlay hidden" id="multiplayerOverlay">
+    <div class="modal-card" style="max-width: 620px; text-align: left;">
+      <div class="kicker">MODO MULTIJUGADOR • v2.0.0</div>
+      <h1 style="font-size: 22px; margin-bottom: 8px;">CENTRO DE OPERACIONES MULTIJUGADOR</h1>
+
+      <!-- Username Config -->
+      <div style="background: rgba(8, 20, 40, 0.9); border: 1px solid rgba(0, 240, 255, 0.4); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+          <span style="font-size: 10px; font-weight: 800; color: #93c5fd; text-transform: uppercase;">Tu Nombre de Usuario Online</span>
+          <input type="text" id="mpUsernameInput" maxlength="16" placeholder="Ej: Commander_X" style="background: rgba(3, 7, 18, 0.95); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 6px; color: #fff; padding: 6px 10px; font-size: 12px; font-family: inherit;" />
+        </div>
+        <button class="cta-btn secondary" id="btnSaveUsername" style="min-height: 38px; padding: 8px 14px; font-size: 11px; margin-top: 14px;">GUARDAR</button>
+      </div>
+
+      <!-- Mode Selector -->
+      <div style="margin-bottom: 12px;">
+        <div style="font-size: 10.5px; font-weight: 800; color: #fbbf24; text-transform: uppercase; margin-bottom: 6px;">Selecciona Modo de Juego (Habilidad Manual 100%):</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+          <button class="admin-abuse-btn active" id="mpModePvp" style="font-size: 10px;">⚔️ DUELO PvP</button>
+          <button class="admin-abuse-btn" id="mpModeCoop" style="font-size: 10px;">🛡️ CO-OP</button>
+          <button class="admin-abuse-btn" id="mpModeScrap" style="font-size: 10px;">📦 SCRAP RUSH</button>
+        </div>
+      </div>
+
+      <!-- Tabs: Online vs Local -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+        <button class="cta-btn" id="mpTabOnlineBtn" style="font-size: 12px; padding: 8px;">🌐 MULTIJUGADOR ONLINE</button>
+        <button class="cta-btn secondary" id="mpTabLocalBtn" style="font-size: 12px; padding: 8px;">👥 PANTALLA DIVIDIDA LOCAL</button>
+      </div>
+
+      <!-- Online Section -->
+      <div id="mpOnlineSection" style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button class="cta-btn" id="btnHostRoom" style="font-size: 11px; padding: 10px; border-color: #34d399; background: rgba(16, 185, 129, 0.2);">➕ CREAR SALA (CÓDIGO)</button>
+          <button class="cta-btn secondary" id="btnQuickJoin" style="font-size: 11px; padding: 10px; border-color: #38bdf8; color: #38bdf8;">⚡ UNIRSE RÁPIDO</button>
+        </div>
+
+        <div style="display: flex; gap: 6px;">
+          <input type="text" id="mpJoinCodeInput" maxlength="4" placeholder="CÓDIGO 4 LETRAS (EJ: XENO)" style="flex: 1; background: rgba(3, 7, 18, 0.9); border: 1px solid rgba(0, 240, 255, 0.45); border-radius: 6px; color: #fff; padding: 8px 10px; font-size: 12px; font-family: monospace; text-transform: uppercase;" />
+          <button class="cta-btn secondary" id="btnJoinByCode" style="min-height: 40px; padding: 8px 16px; font-size: 11px;">ENTRAR</button>
+        </div>
+
+        <div style="background: rgba(4, 9, 22, 0.85); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 10px; padding: 10px; max-height: 140px; overflow-y: auto;">
+          <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px;">Salas Públicas en Espera:</div>
+          <div id="publicRoomsList" style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 11px; color: #64748b; text-align: center; padding: 10px;">No hay salas públicas abiertas. ¡Crea una o usa Unirse Rápido!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local Split-Screen Section (Hidden by default) -->
+      <div id="mpLocalSection" class="hidden" style="display: none; flex-direction: column; gap: 10px;">
+        <div style="background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(253, 224, 71, 0.35); border-radius: 10px; padding: 12px; font-size: 11.5px; line-height: 1.45; color: #fef3c7;">
+          <b>👥 Multijugador en Pantalla Dividida Local:</b><br/>
+          Dos jugadores juegan simultáneamente en el mismo dispositivo. La pantalla se divide horizontalmente (Mitad Superior: Jugador 1 / Mitad Inferior: Jugador 2) con controles táctiles independientes. ¡Ideal para tablets o pantalla horizontal!
+        </div>
+        <button class="cta-btn" id="btnStartLocalSplit" style="width: 100%; border-color: #fde047; background: linear-gradient(135deg, rgba(202, 138, 4, 0.4), rgba(113, 63, 18, 0.6)); color: #fef08a;">
+          🚀 INICIAR PARTIDA LOCAL (PANTALLA DIVIDIDA)
+        </button>
+      </div>
+
+      <div class="btn-row" style="margin-top: 14px;">
+        <button class="cta-btn secondary" id="btnCloseMultiplayerModal" style="width: 100%;">VOLVER AL MENÚ</button>
+      </div>
+    </div>
+  </div>
     <div class="modal-card">
       <div class="kicker">TACTICAL FLIGHT BRIEFING</div>
       <h1 style="font-size: 22px;">DYSON PROTOCOL OPERATIONS</h1>
@@ -2323,6 +2408,7 @@
   <script src="v12_systems.js"></script>
   <script src="v13_galaxy_boss.js"></script>
   <script src="v13_admin.js"></script>
+  <script src="v14_multiplayer.js"></script>
   <script>
   (() => {
     'use strict';
@@ -9338,12 +9424,169 @@
         alert('❌ Error al procesar el texto: formato JSON inválido.');
       }
     });
+    const multiplayerOverlay = document.getElementById('multiplayerOverlay');
+    const mpUsernameInput = document.getElementById('mpUsernameInput');
+    const mpOnlineSection = document.getElementById('mpOnlineSection');
+    const mpLocalSection = document.getElementById('mpLocalSection');
+    const mpTabOnlineBtn = document.getElementById('mpTabOnlineBtn');
+    const mpTabLocalBtn = document.getElementById('mpTabLocalBtn');
+    const publicRoomsList = document.getElementById('publicRoomsList');
+    const mpJoinCodeInput = document.getElementById('mpJoinCodeInput');
+
+    let selectedMpMode = 'COOP';
+    let mpCtrl = null;
+    if (window.ORBITAL_V14_MULTIPLAYER) {
+      mpCtrl = window.ORBITAL_V14_MULTIPLAYER.createMultiplayerController({
+        getSim: () => sim,
+        syncHud: syncHudDom,
+        onBanner: (msg, type, dur) => { if (sim) setBanner(sim, msg, type, dur); },
+        playSelect: () => audio.playHarvestBlip(),
+        playSuccess: () => audio.playEarthChime()
+      });
+      if (mpUsernameInput) {
+        mpUsernameInput.value = mpCtrl.getUsername();
+      }
+    }
+
+    document.getElementById('btnSaveUsername')?.addEventListener('click', () => {
+      audio.unlock();
+      if (mpCtrl && mpUsernameInput) {
+        mpCtrl.setUsername(mpUsernameInput.value);
+        alert('✅ ¡Nombre de usuario guardado: ' + mpCtrl.getUsername() + '!');
+      }
+    });
+
+    const setMpMode = (mode) => {
+      selectedMpMode = mode;
+      ['mpModePvp', 'mpModeCoop', 'mpModeScrap'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.remove('active');
+      });
+      if (mode === 'PVP') document.getElementById('mpModePvp')?.classList.add('active');
+      if (mode === 'COOP') document.getElementById('mpModeCoop')?.classList.add('active');
+      if (mode === 'SCRAP_RUSH') document.getElementById('mpModeScrap')?.classList.add('active');
+    };
+
+    document.getElementById('mpModePvp')?.addEventListener('click', () => { audio.unlock(); setMpMode('PVP'); });
+    document.getElementById('mpModeCoop')?.addEventListener('click', () => { audio.unlock(); setMpMode('COOP'); });
+    document.getElementById('mpModeScrap')?.addEventListener('click', () => { audio.unlock(); setMpMode('SCRAP_RUSH'); });
+
+    mpTabOnlineBtn?.addEventListener('click', () => {
+      audio.unlock();
+      mpTabOnlineBtn.classList.remove('secondary');
+      mpTabLocalBtn.classList.add('secondary');
+      if (mpOnlineSection) mpOnlineSection.style.display = 'flex';
+      if (mpLocalSection) mpLocalSection.style.display = 'none';
+      refreshPublicRoomsDom();
+    });
+
+    mpTabLocalBtn?.addEventListener('click', () => {
+      audio.unlock();
+      mpTabLocalBtn.classList.remove('secondary');
+      mpTabOnlineBtn.classList.add('secondary');
+      if (mpLocalSection) mpLocalSection.style.display = 'flex';
+      if (mpOnlineSection) mpOnlineSection.style.display = 'none';
+    });
+
+    function refreshPublicRoomsDom() {
+      if (!publicRoomsList || !mpCtrl) return;
+      const rooms = mpCtrl.getPublicRooms();
+      if (rooms.length === 0) {
+        publicRoomsList.innerHTML = '<div style="font-size: 11px; color: #64748b; text-align: center; padding: 10px;">No hay salas públicas abiertas. ¡Crea una o usa Unirse Rápido!</div>';
+        return;
+      }
+      let html = '';
+      for (const r of rooms) {
+        html += `<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(0, 240, 255, 0.25); border-radius: 8px; padding: 6px 10px;">
+          <div>
+            <span style="font-family: monospace; font-weight: 900; color: #38bdf8; font-size: 12px;">[${r.code}]</span>
+            <span style="font-size: 11px; color: #f8fafc; margin-left: 6px;">${r.host} (${r.mode})</span>
+          </div>
+          <button class="cta-btn secondary" onclick="window.joinMpRoomByCode('${r.code}')" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">UNIRSE</button>
+        </div>`;
+      }
+      publicRoomsList.innerHTML = html;
+    }
+
+    window.joinMpRoomByCode = (code) => {
+      audio.unlock();
+      if (mpCtrl) {
+        const room = mpCtrl.joinRoom(code);
+        alert('🚀 ¡Conectado a la sala ' + room.code + ' (Anfitrión: ' + room.host + ')!');
+        multiplayerOverlay.classList.add('hidden');
+        startMission('FIDELITY');
+      }
+    };
+
+    document.getElementById('btnHostRoom')?.addEventListener('click', () => {
+      audio.unlock();
+      if (mpCtrl) {
+        const room = mpCtrl.hostNewRoom(selectedMpMode, false);
+        alert('👑 ¡Sala creada con éxito!\n\nCódigo de acceso: ' + room.code + '\nComparte este código con tu amigo o espera a que se unan desde la lista pública.');
+        multiplayerOverlay.classList.add('hidden');
+        startMission('FIDELITY');
+      }
+    });
+
+    document.getElementById('btnQuickJoin')?.addEventListener('click', () => {
+      audio.unlock();
+      if (mpCtrl) {
+        const room = mpCtrl.quickJoin();
+        alert('⚡ ¡Unión rápida exitosa a la sala ' + room.code + '!');
+        multiplayerOverlay.classList.add('hidden');
+        startMission('FIDELITY');
+      }
+    });
+
+    document.getElementById('btnJoinByCode')?.addEventListener('click', () => {
+      audio.unlock();
+      const code = mpJoinCodeInput ? mpJoinCodeInput.value.trim() : '';
+      if (code.length < 4) {
+        alert('⚠️ Ingresa un código válido de 4 letras.');
+        return;
+      }
+      if (mpCtrl) {
+        const room = mpCtrl.joinRoom(code);
+        alert('🚀 ¡Unión exitosa a la sala ' + room.code + '!');
+        multiplayerOverlay.classList.add('hidden');
+        startMission('FIDELITY');
+      }
+    });
+
+    document.getElementById('btnStartLocalSplit')?.addEventListener('click', () => {
+      audio.unlock();
+      multiplayerOverlay.classList.add('hidden');
+      selectedGameMode = 'FIDELITY';
+      sim = createInitialSim('FIDELITY');
+      sim.isSplitScreen = true;
+      sim.splitMode = selectedMpMode;
+      appState = STATE.PLAYING;
+      startOverlay.classList.add('hidden');
+      tutorialOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+      setBanner(sim, '👥 PANTALLA DIVIDIDA LOCAL ACTIVA • ' + selectedMpMode, 'normal', 4.5);
+      syncHudDom();
+    });
+
+    document.getElementById('btnOpenMultiplayerModal')?.addEventListener('click', () => {
+      audio.unlock();
+      startOverlay.classList.add('hidden');
+      if (multiplayerOverlay) multiplayerOverlay.classList.remove('hidden');
+      refreshPublicRoomsDom();
+    });
+    document.getElementById('btnCloseMultiplayerModal')?.addEventListener('click', () => {
+      if (multiplayerOverlay) multiplayerOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    });
+
     const MENU_SPLASH_LIST = [
-      '¡Marte Free-Roam!',
-      '¡Edición v1.3.4!',
-      '¡Autodefensa Orbital!',
-      '¡Xeno-Prime Sin Saltos!',
-      '¡Construye con tu Nave!'
+      '¡Multijugador Online!',
+      '¡Pantalla Dividida Local!',
+      '¡Edición v2.0.0!',
+      '¡Salas de 4 Letras!',
+      '¡Habilidad Manual 100%!'
     ];
     let menuSplashIdx = 0;
     const elMenuSplash = document.getElementById('menuSplash');
@@ -9436,6 +9679,11 @@
       }
       if (updateOverlay && !updateOverlay.classList.contains('hidden')) {
         updateOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        return true;
+      }
+      if (multiplayerOverlay && !multiplayerOverlay.classList.contains('hidden')) {
+        multiplayerOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden');
         return true;
       }
