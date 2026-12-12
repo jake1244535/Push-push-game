@@ -58,9 +58,9 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0-r${{ github.run_number }}
-          name: "Orbital Interceptor: Dyson Protocol v1.1.0 (Build #${{ github.run_number }})"
-          body: "Versión v1.1.0 — Agujero Negro gigante con deformación gravitacional en tiempo real, animación de zoom cósmico hacia el Multiverso, salida por Mini Agujero Blanco con reentrada manual, lluvia de meteoritos de chatarra especial, invasión extraterrestre y bandera dominicana (🇩🇴). Descarga e instala `Orbital-Interceptor-Dyson-Protocol.apk` en tu Android."
+          tag_name: v1.2.0-r${{ github.run_number }}
+          name: "Orbital Interceptor: Dyson Protocol v1.2.0 (Build #${{ github.run_number }})"
+          body: "Versión v1.2.0 (El Despertar del Omniverso) — Modo Fidelidad y Modo Sandbox, Hangar de mejoras y habilidades activables (Modo Mecha-Coloso, Dron Aliado, Agujero Negro Portátil, Sobrecarga Supernova), los 8 planetas reales del Sistema Solar con texturas procedurales, Plano Estelar interactivo con inspector, líneas de tiempo evolutivas y visita animada a la Tierra, Dilatación Temporal gravitacional, Invasión de Xeno-Prime al Sistema Solar, batallas multi-bioma alienígenas y destrucción en cadena de Xeno-Sol con el Cañón de Masa."
           files: Orbital-Interceptor-Dyson-Protocol.apk
           make_latest: true
           overwrite_files: true
