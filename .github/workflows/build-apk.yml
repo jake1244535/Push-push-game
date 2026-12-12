@@ -2,7 +2,8 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - '**'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +21,12 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -51,9 +58,11 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: "Orbital Interceptor: Dyson Protocol (Android APK)"
-          body: "Descarga directa del archivo APK para Android (`Orbital-Interceptor-Dyson-Protocol.apk`)."
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Orbital Interceptor: Dyson Protocol v1.0.${{ github.run_number }}"
+          body: "Descarga e instala `Orbital-Interceptor-Dyson-Protocol.apk` en tu dispositivo Android."
           files: Orbital-Interceptor-Dyson-Protocol.apk
+          make_latest: true
+          overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
