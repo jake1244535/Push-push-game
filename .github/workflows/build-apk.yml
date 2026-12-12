@@ -44,7 +44,9 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          VER_CODE=$((100 + ${{ github.run_number }}))
+          echo "Building APK with versionCode=$VER_CODE"
+          ./gradlew assembleDebug -PappVersionCode="$VER_CODE"
 
       - name: Rename APK for download
         run: cp app/build/outputs/apk/debug/app-debug.apk Orbital-Interceptor-Dyson-Protocol.apk
@@ -58,9 +60,9 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0-r${{ github.run_number }}
-          name: "Orbital Interceptor: Dyson Protocol v1.2.0 (Build #${{ github.run_number }})"
-          body: "Versión v1.2.0 (El Despertar del Omniverso) — Modo Fidelidad y Modo Sandbox, Hangar de mejoras y habilidades activables (Modo Mecha-Coloso, Dron Aliado, Agujero Negro Portátil, Sobrecarga Supernova), los 8 planetas reales del Sistema Solar con texturas procedurales, Plano Estelar interactivo con inspector, líneas de tiempo evolutivas y visita animada a la Tierra, Dilatación Temporal gravitacional, Invasión de Xeno-Prime al Sistema Solar, batallas multi-bioma alienígenas y destrucción en cadena de Xeno-Sol con el Cañón de Masa."
+          tag_name: v1.3.0-r${{ github.run_number }}
+          name: "Orbital Interceptor: Dyson Protocol v1.3.0 (Build #${{ github.run_number }})"
+          body: "Versión v1.3.0 — Autoguardado de campaña en Modo Fidelidad, la Luna en órbita con su historia evolutiva, viajes a Marte para entregar chatarra espacial y terraformarlo progresivamente (con nueva 5.ª era histórica), y Batalla Interestelar Final contra el Ultra Boss de la Galaxia Xeno con planetas aleatorios y colisión de galaxias."
           files: Orbital-Interceptor-Dyson-Protocol.apk
           make_latest: true
           overwrite_files: true

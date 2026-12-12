@@ -95,6 +95,9 @@
     s.solarInvasionTimer = 16;
     s.solarWaveCount = 0;
     s.starDestroySeq = { active: false, t: 0, duration: 7.5, boomed: false };
+    if (global.ORBITAL_V13) {
+      global.ORBITAL_V13.initV13SimFields(s, mode);
+    }
   }
 
   function activateMecha(s, audio, spawnParticles, addPopup) {
@@ -216,6 +219,20 @@
           }
         }
       }
+    } else if (s.worldPhase === 'GALAXY_BOSS' && s.galaxyBoss) {
+      const gb = s.galaxyBoss;
+      gb.enemyBolts = [];
+      for (let i = gb.thrownPlanets.length - 1; i >= 0; i--) {
+        const rp = gb.thrownPlanets[i];
+        if (Math.hypot(rp.x - s.player.x, rp.y - s.player.y) < 820) {
+          spawnParticles(s, rp.x, rp.y, 0, 0, '#fde047', 22, 4, 0.5);
+          gb.thrownPlanets.splice(i, 1);
+        }
+      }
+      if (!gb.defeatSeq.active && Math.hypot(gb.boss.x - s.player.x, gb.boss.y - s.player.y) < 920) {
+        gb.boss.hp -= 260;
+        addPopup(s, gb.boss.x, gb.boss.y - gb.boss.r - 20, '💥 SUPERNOVA -260!', '#fde047');
+      }
     }
     if (setBanner) setBanner(s, '💥 ONDA SUPERNOVA LIBERADA (+30% FUEL)', 'warn', 2.4);
     return true;
@@ -268,11 +285,19 @@
 
   function updateCooldowns(s, dt) {
     const abs = s.abilities;
-    if (abs.mecha.cd > 0) abs.mecha.cd = Math.max(0, abs.mecha.cd - dt);
-    if (abs.mecha.active > 0) {
-      abs.mecha.active = Math.max(0, abs.mecha.active - dt);
+    if (s.adminInfiniteMecha) {
+      if (s.upgrades) s.upgrades.mecha = true;
+      abs.mecha.cd = 0;
+      abs.mecha.active = 99;
       abs.mecha.swingTimer -= dt;
       abs.mecha.slashAngle = s.player.angle;
+    } else {
+      if (abs.mecha.cd > 0) abs.mecha.cd = Math.max(0, abs.mecha.cd - dt);
+      if (abs.mecha.active > 0) {
+        abs.mecha.active = Math.max(0, abs.mecha.active - dt);
+        abs.mecha.swingTimer -= dt;
+        abs.mecha.slashAngle = s.player.angle;
+      }
     }
     if (abs.drone.cd > 0) abs.drone.cd = Math.max(0, abs.drone.cd - dt);
     if (abs.drone.active > 0) abs.drone.active = Math.max(0, abs.drone.active - dt);
@@ -450,6 +475,7 @@
             s.fuel = Math.min(100, s.fuel + deb.fuelValue);
             s.cash += 30;
             s.score += 45;
+            s.scrapCargo = (s.scrapCargo || 0) + 1;
             audio.playHarvestBlip();
             s.debris.splice(i, 1);
           }
@@ -903,6 +929,7 @@
     const btnBuyChartQuick = document.getElementById('btnBuyChartQuick');
     const btnTravelSystem = document.getElementById('btnTravelSystem');
     const btnDestroyAlienStar = document.getElementById('btnDestroyAlienStar');
+    const btnGalaxyBoss = document.getElementById('btnGalaxyBoss');
     const starChartCanvas = document.getElementById('starChartCanvas');
     const inspectorPanel = document.getElementById('inspectorPanel');
 
@@ -1033,24 +1060,46 @@
       }
       callbacks.playBuy();
       callbacks.syncHud();
+      if (callbacks.onAutoSave) callbacks.onAutoSave();
       renderHangarState();
+    }
+
+    function getNextTravelSystem() {
+      const systems = global.ORBITAL_V12 && global.ORBITAL_V12.getAllSystems
+        ? global.ORBITAL_V12.getAllSystems()
+        : [{ id: 'SOLAR', name: 'SISTEMA SOLAR' }, { id: 'ALIEN', name: 'SISTEMA XENO-PRIME' }];
+      const idx = systems.findIndex(sys => sys.id === mapSystem);
+      return systems[(idx + 1) % systems.length] || systems[0];
     }
 
     function updateChartTopControls() {
       const s = getSim();
       if (!s || !global.ORBITAL_V12) return;
-      btnTravelSystem.textContent = mapSystem === 'SOLAR'
-        ? '⬆ VIAJAR AÑOS LUZ → SISTEMA XENO-PRIME'
-        : '⬇ REGRESAR AÑOS LUZ → SISTEMA SOLAR';
+      const systems = global.ORBITAL_V12.getAllSystems ? global.ORBITAL_V12.getAllSystems() : [];
+      if (!systems.some(sys => sys.id === mapSystem)) mapSystem = 'SOLAR';
+      const nextSys = getNextTravelSystem();
+      btnTravelSystem.textContent = `⬆ VIAJAR AÑOS LUZ → ${nextSys.name}`;
 
       const alienPlanets = global.ORBITAL_V12.ALIEN_BODIES.filter(b => !b.isStar);
       const conqueredCount = alienPlanets.filter(b => s.planetCatalog[b.id] && s.planetCatalog[b.id].conquered).length;
       const readyStarDestroy = mapSystem === 'ALIEN' && conqueredCount >= alienPlanets.length && !s.trojansEradicated;
       btnDestroyAlienStar.classList.toggle('hidden', !readyStarDestroy);
+
+      if (btnGalaxyBoss) {
+        const isSandbox = s.gameMode === 'SANDBOX';
+        const unlockedBoss = isSandbox || s.trojansEradicated;
+        btnGalaxyBoss.classList.toggle('hidden', !unlockedBoss);
+        btnGalaxyBoss.textContent = (s.xenoGalaxyDestroyed && !isSandbox)
+          ? '🌌 GALAXIA XENO DESTRUIDA (REJUGAR)'
+          : '🌌 ASALTO FINAL: GALAXIA XENO';
+      }
     }
 
     function getBodiesForMap() {
       if (!global.ORBITAL_V12) return [];
+      if (global.ORBITAL_V12.getBodiesForSystem) {
+        return global.ORBITAL_V12.getBodiesForSystem(mapSystem);
+      }
       return mapSystem === 'SOLAR' ? global.ORBITAL_V12.SOLAR_BODIES : global.ORBITAL_V12.ALIEN_BODIES;
     }
 
@@ -1066,16 +1115,18 @@
 
       const cat = s.planetCatalog[body.id] || { researched: false, conquered: false };
       const isSandbox = s.gameMode === 'SANDBOX';
-      const researched = isSandbox || cat.researched;
-      const cost = isSandbox ? 0 : body.researchCost;
+      const researched = isSandbox || body.isCustom || cat.researched;
+      const cost = isSandbox ? 0 : (body.researchCost || 0);
 
-      const statusBadge = body.system === 'ALIEN' && !body.isStar
-        ? (cat.conquered
-          ? '<span class="insp-badge green">🇩🇴 CONQUISTADO</span>'
-          : '<span class="insp-badge red">⚔️ HOSTIL XENO-PRIME</span>')
-        : (researched
-          ? '<span class="insp-badge cyan">🔬 INVESTIGADO</span>'
-          : '<span class="insp-badge amber">🔒 SIN INVESTIGAR</span>');
+      const statusBadge = body.isCustom
+        ? '<span class="insp-badge cyan">✨ PLANETA CUSTOM</span>'
+        : (body.system === 'ALIEN' && !body.isStar
+          ? (cat.conquered
+            ? '<span class="insp-badge green">🇩🇴 CONQUISTADO</span>'
+            : '<span class="insp-badge red">⚔️ HOSTIL XENO-PRIME</span>')
+          : (researched
+            ? '<span class="insp-badge cyan">🔬 INVESTIGADO</span>'
+            : '<span class="insp-badge amber">🔒 SIN INVESTIGAR</span>'));
 
       const actionButtons = [];
       if (!researched) {
@@ -1086,10 +1137,18 @@
         if (body.isEarth) {
           actionButtons.push(`<button class="insp-btn green" id="btnInspEarthVisit">🎉 VISITAR TIERRA (MULTITUD)</button>`);
         }
+        if (body.id === 'mars') {
+          const tfPct = s.marsTerraform ? s.marsTerraform.percent : 0;
+          const cargoLbl = isSandbox ? '∞' : (s.scrapCargo || 0);
+          actionButtons.push(`<button class="insp-btn green" id="btnInspMarsTerraform">🚀 VIAJAR A MARTE (${tfPct}% • 📦 ${cargoLbl})</button>`);
+        }
         if (body.system === 'ALIEN' && !body.isStar) {
           actionButtons.push(`<button class="insp-btn red" id="btnInspInvade">⚔️ INVADIR PLANETA (${cat.conquered ? 'REJUGAR' : 'BATALLA'})</button>`);
         }
       }
+
+      const marsExtraBadge = body.id === 'mars' && s.marsTerraform && s.marsTerraform.percent > 0
+        ? ` <span class="insp-badge green">🌿 ${s.marsTerraform.percent}%</span>` : '';
 
       inspectorPanel.innerHTML = `
         <div class="insp-head">
@@ -1097,7 +1156,7 @@
             <div class="insp-kicker">${body.type}</div>
             <div class="insp-name">${body.name}</div>
           </div>
-          ${statusBadge}
+          <div>${statusBadge}${marsExtraBadge}</div>
         </div>
         <div class="insp-metrics">
           <div><span>GRAVEDAD</span><b>${researched ? body.gravityLabel : '???'}</b></div>
@@ -1116,6 +1175,7 @@
             s.planetCatalog[body.id].researched = true;
             callbacks.playBuy();
             callbacks.syncHud();
+            if (callbacks.onAutoSave) callbacks.onAutoSave();
             renderHangarState();
           }
         });
@@ -1124,6 +1184,13 @@
       if (bHist) bHist.addEventListener('click', () => openDiorama('HISTORY', body));
       const bEarth = document.getElementById('btnInspEarthVisit');
       if (bEarth) bEarth.addEventListener('click', () => openDiorama('EARTH_VISIT', body));
+      const bMars = document.getElementById('btnInspMarsTerraform');
+      if (bMars) {
+        bMars.addEventListener('click', () => {
+          hangarOverlay.classList.add('hidden');
+          if (callbacks.launchMarsTerraform) callbacks.launchMarsTerraform();
+        });
+      }
       const bInv = document.getElementById('btnInspInvade');
       if (bInv) {
         bInv.addEventListener('click', () => {
@@ -1145,17 +1212,20 @@
         ? '🌍 VISITA A LA TIERRA — CELEBRACIÓN GLOBAL'
         : `🎞️ HISTORIA EVOLUTIVA: ${body.name}`;
 
-      // Build clickable Era/Stage quick jump pills
+      // Build clickable Era/Stage quick jump pills (supports 5th Mars Terraforming Era!)
+      const bodyEras = global.ORBITAL_V12 && global.ORBITAL_V12.getBodyEras
+        ? global.ORBITAL_V12.getBodyEras(body, getSim())
+        : (body.eras || []);
       const labels = mode === 'EARTH_VISIT'
         ? ['1. Llegada', '2. Multitud', '3. Flashes', '4. Fiesta']
-        : (body.eras || []).map((e, i) => `${i + 1}. ${e.label.split('•').pop().trim()}`);
+        : bodyEras.map((e, i) => `${i + 1}. ${e.label.split('•').pop().trim()}`);
       dioramaPills.innerHTML = '';
       labels.forEach((lbl, idx) => {
         const pill = document.createElement('button');
         pill.className = 'era-pill';
         pill.textContent = lbl;
         pill.addEventListener('click', () => {
-          dioramaState.progress = clamp(idx * 0.27 + 0.05, 0, 0.99);
+          dioramaState.progress = clamp(idx / Math.max(1, labels.length) + 0.03, 0, 0.99);
           dioramaSlider.value = String(Math.round(dioramaState.progress * 1000));
         });
         dioramaPills.appendChild(pill);
@@ -1207,9 +1277,13 @@
         bg.addColorStop(0, '#0b1026');
         bg.addColorStop(0.6, '#030614');
         bg.addColorStop(1, '#010208');
-      } else {
+      } else if (mapSystem === 'ALIEN') {
         bg.addColorStop(0, '#1e092e');
         bg.addColorStop(0.58, '#09071a');
+        bg.addColorStop(1, '#020208');
+      } else {
+        bg.addColorStop(0, '#092234');
+        bg.addColorStop(0.58, '#050b1f');
         bg.addColorStop(1, '#020208');
       }
       c.fillStyle = bg;
@@ -1223,7 +1297,7 @@
       }
       c.globalAlpha = 1;
 
-      // Light-Year Warp Tunnel Animation when switching Solar <-> Xeno-Prime!
+      // Light-Year Warp Tunnel Animation when switching Solar <-> Xeno-Prime <-> Custom Systems!
       if (warpTimer > 0) {
         warpTimer -= dt;
         const u = 1 - clamp(warpTimer / 1.05, 0, 1);
@@ -1257,12 +1331,17 @@
 
       // Warm central star corona glow (just like Layer 0 in Black Hole Transition)
       const corona = c.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.42);
+      const starObj = bodies.find(b => b.isStar);
       if (mapSystem === 'SOLAR') {
         corona.addColorStop(0, 'rgba(255, 228, 122, 0.55)');
         corona.addColorStop(0.45, 'rgba(255, 140, 20, 0.16)');
         corona.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      } else {
+      } else if (mapSystem === 'ALIEN') {
         corona.addColorStop(0, 'rgba(244, 63, 94, 0.55)');
+        corona.addColorStop(0.45, 'rgba(168, 85, 247, 0.18)');
+        corona.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else {
+        corona.addColorStop(0, (starObj && starObj.color1) ? starObj.color1 : 'rgba(56, 189, 248, 0.55)');
         corona.addColorStop(0.45, 'rgba(168, 85, 247, 0.18)');
         corona.addColorStop(1, 'rgba(0, 0, 0, 0)');
       }
@@ -1273,8 +1352,35 @@
       const scaleFactor = maxR / 285;
       const tiltY = 0.72; // 2.5D Black-Hole-transition perspective tilt
 
-      // Draw 2.5D elliptical orbits & bodies
+      // Draw 2.5D elliptical orbits & bodies (with Moon orbiting Earth!)
+      let earthChartPos = { x: cx, y: cy, r: 16 };
       for (const b of bodies) {
+        if (b.isMoon) {
+          const mOrbit = Math.max(20, b.mapOrbit * scaleFactor);
+          c.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+          c.lineWidth = 1;
+          c.setLineDash([3, 4]);
+          c.beginPath();
+          c.ellipse(earthChartPos.x, earthChartPos.y, mOrbit, mOrbit * 0.72, 0, 0, Math.PI * 2);
+          c.stroke();
+          c.setLineDash([]);
+          const ma = b.angle + s.time * b.speed * 0.6;
+          const mx = earthChartPos.x + Math.cos(ma) * mOrbit;
+          const my = earthChartPos.y + Math.sin(ma) * mOrbit * 0.72;
+          const mRad = Math.max(4.5, b.r * scaleFactor * 0.9);
+          chartBodiesPositions.push({ id: b.id, x: mx, y: my, r: mRad + 12 });
+          global.ORBITAL_V12.drawTexturedPlanet(c, b, mx, my, mRad, s.time, true);
+          if (b.id === selectedBodyId) {
+            c.strokeStyle = '#00f0ff'; c.lineWidth = 2.2;
+            c.beginPath(); c.arc(mx, my, mRad + 5, 0, Math.PI * 2); c.stroke();
+          }
+          c.font = '800 8px ui-monospace, monospace';
+          c.textAlign = 'center';
+          c.fillStyle = b.id === selectedBodyId ? '#00f0ff' : '#e2e8f0';
+          c.fillText('LUNA', mx, my + mRad + 9);
+          continue;
+        }
+
         const orbitPx = b.mapOrbit * scaleFactor;
         if (!b.isStar) {
           c.strokeStyle = b.isEarth
@@ -1292,11 +1398,13 @@
         const bx = b.isStar ? cx : cx + Math.cos(ang) * orbitPx;
         const by = b.isStar ? cy : cy + Math.sin(ang) * orbitPx * tiltY;
         const rad = Math.max(6.5, b.r * scaleFactor * 0.86);
+        if (b.isEarth) earthChartPos = { x: bx, y: by, r: rad };
 
         chartBodiesPositions.push({ id: b.id, x: bx, y: by, r: rad + 11 });
 
-        // Draw authentic procedural planet texture!
-        global.ORBITAL_V12.drawTexturedPlanet(c, b, bx, by, rad, s.time, true);
+        // Draw authentic procedural planet texture (with live Mars terraforming!)
+        const tfVal = b.id === 'mars' && s.marsTerraform ? (s.marsTerraform.percent / 100) : 0;
+        global.ORBITAL_V12.drawTexturedPlanet(c, b, bx, by, rad, s.time, true, { terraform01: tfVal });
 
         // Orbiting Dyson Station indicator around Earth!
         if (b.isEarth) {
@@ -1365,9 +1473,13 @@
       }
 
       c.font = '900 10px ui-monospace, monospace';
-      c.fillStyle = mapSystem === 'SOLAR' ? '#38bdf8' : '#fb7185';
+      c.fillStyle = mapSystem === 'SOLAR' ? '#38bdf8' : (mapSystem === 'ALIEN' ? '#fb7185' : '#fde047');
       c.textAlign = 'left';
-      c.fillText(mapSystem === 'SOLAR' ? 'SISTEMA SOLAR • ENLACE SINGULARIDAD' : 'SISTEMA RIVAL XENO-PRIME', 12, 18);
+      const curSysObj = (global.ORBITAL_V12.getAllSystems ? global.ORBITAL_V12.getAllSystems() : []).find(x => x.id === mapSystem);
+      const sysHeader = mapSystem === 'SOLAR'
+        ? 'SISTEMA SOLAR • ENLACE SINGULARIDAD'
+        : (mapSystem === 'ALIEN' ? 'SISTEMA RIVAL XENO-PRIME' : `SISTEMA CUSTOM • ${curSysObj ? curSysObj.name : mapSystem}`);
+      c.fillText(sysHeader, 12, 18);
     }
 
     function drawDioramaFrame() {
@@ -1383,7 +1495,7 @@
       const t = performance.now() * 0.001;
       const info = dioramaState.mode === 'EARTH_VISIT'
         ? global.ORBITAL_V12.renderEarthCrowdScene(c, rect.width, rect.height, dioramaState.progress, t)
-        : global.ORBITAL_V12.renderHistoryDiorama(c, rect.width, rect.height, dioramaState.body, dioramaState.progress, t);
+        : global.ORBITAL_V12.renderHistoryDiorama(c, rect.width, rect.height, dioramaState.body, dioramaState.progress, t, getSim());
 
       if (info) {
         dioramaEraLabel.textContent = info.label;
@@ -1399,7 +1511,8 @@
       buyUpgrade(UPGRADE_DEFS[0]);
     });
     btnTravelSystem.addEventListener('click', () => {
-      warpTargetSystem = mapSystem === 'SOLAR' ? 'ALIEN' : 'SOLAR';
+      const nextSys = getNextTravelSystem();
+      warpTargetSystem = nextSys ? nextSys.id : (mapSystem === 'SOLAR' ? 'ALIEN' : 'SOLAR');
       warpTimer = 1.05;
       callbacks.playWarp();
     });
@@ -1407,6 +1520,12 @@
       hangarOverlay.classList.add('hidden');
       callbacks.launchStarDestroy();
     });
+    if (btnGalaxyBoss) {
+      btnGalaxyBoss.addEventListener('click', () => {
+        hangarOverlay.classList.add('hidden');
+        if (callbacks.launchGalaxyBoss) callbacks.launchGalaxyBoss();
+      });
+    }
 
     starChartCanvas.addEventListener('pointerdown', (e) => {
       const rect = starChartCanvas.getBoundingClientRect();
@@ -1445,6 +1564,14 @@
       openHangar,
       closeHangar,
       tickOverlays,
+      jumpToChart: (systemId, bodyId) => {
+        mapSystem = systemId || 'SOLAR';
+        if (bodyId) selectedBodyId = bodyId;
+        openHangar('CHART');
+      },
+      openBodyDiorama: (body) => {
+        if (body) openDiorama('HISTORY', body);
+      },
       refreshIfOpen: () => {
         if (!hangarOverlay.classList.contains('hidden')) renderHangarState();
       },

@@ -1106,10 +1106,295 @@
       cursor: pointer;
     }
 
+    /* v1.3.0 Mars Surface Terraforming HUD Bar & Start Continue UI */
+    #marsBuildPanel {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      width: min(680px, 94vw);
+      background: rgba(6, 16, 32, 0.92);
+      border: 1px solid rgba(16, 232, 144, 0.55);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 0 28px rgba(16, 232, 144, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .mars-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+    .mars-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .mars-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fb923c, #38bdf8, #10e890);
+      transition: width 0.25s ease;
+    }
+    .mars-btns-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .mars-mod-btn {
+      min-height: 44px;
+      padding: 5px 4px;
+      border-radius: 9px;
+      border: 1px solid rgba(0, 240, 255, 0.48);
+      background: rgba(12, 28, 54, 0.85);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .mars-mod-btn.exit {
+      border-color: rgba(255, 176, 32, 0.7);
+      background: rgba(255, 176, 32, 0.18);
+      color: #fde68a;
+    }
+    .mars-mod-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .continue-summary {
+      font-size: 11px;
+      color: #a7f3d0;
+      margin-bottom: 6px;
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+    }
+    .cta-btn.continue {
+      border-color: #10e890;
+      background: linear-gradient(135deg, rgba(16, 232, 144, 0.34), rgba(2, 132, 199, 0.45));
+      color: #ffffff;
+      box-shadow: 0 0 24px rgba(16, 232, 144, 0.4);
+    }
+
+    /* v1.3.0 Secret Admin Console & Admin Save UI */
+    .admin-pill-btn {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    .cta-btn.admin-btn {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+      padding: 12px 14px;
+      font-size: 12px;
+    }
+    .cta-btn.admin-save {
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.35), rgba(168, 85, 247, 0.38));
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.35);
+    }
+    .adm-card {
+      width: min(940px, 95vw);
+      max-height: 92vh;
+      background: rgba(6, 12, 26, 0.98);
+      border: 1.5px solid rgba(251, 191, 36, 0.6);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 0 42px rgba(251, 191, 36, 0.22);
+      overflow: hidden;
+      text-align: left;
+    }
+    .adm-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .adm-tab-btn {
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .adm-tab-btn.active {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.22);
+      color: #fef08a;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.28);
+    }
+    .adm-pane {
+      overflow-y: auto;
+      max-height: calc(92vh - 165px);
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .adm-section {
+      background: rgba(12, 23, 46, 0.86);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .adm-section h4 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: #fbbf24;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .adm-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .adm-form-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #93c5fd;
+    }
+    .adm-card input[type="text"],
+    .adm-card input[type="number"],
+    .adm-card input[type="password"],
+    .adm-card select,
+    .adm-card textarea {
+      background: rgba(4, 9, 22, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 8px;
+      color: #ffffff;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      min-height: 38px;
+      width: 100%;
+    }
+    .adm-abuse-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
+    .adm-abuse-btn {
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.48);
+      background: rgba(0, 240, 255, 0.14);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .adm-abuse-btn.danger {
+      border-color: rgba(255, 42, 75, 0.65);
+      background: rgba(255, 42, 75, 0.2);
+      color: #ffe4e6;
+    }
+    .adm-abuse-btn.active-on {
+      border-color: #10e890;
+      background: rgba(16, 232, 144, 0.26);
+      color: #dcfce7;
+    }
+    .adm-biome-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .adm-biome-btn {
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .adm-biome-btn.active {
+      border-color: #00f0ff;
+      background: rgba(0, 240, 255, 0.22);
+      color: #ffffff;
+    }
+    .adm-list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: rgba(4, 9, 22, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      margin-top: 6px;
+    }
+    .adm-mini-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.14);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .adm-mini-btn.danger {
+      border-color: rgba(255, 42, 75, 0.55);
+      background: rgba(255, 42, 75, 0.2);
+      color: #fecdd3;
+    }
+    .adm-era-card {
+      background: rgba(4, 9, 22, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.26);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .adm-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    #admPreviewCanvas {
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: #02040a;
+    }
+
     @media (max-width: 720px) {
       .chart-layout { grid-template-columns: 1fr; }
       #starChartCanvas { height: 240px; }
       .ab-btn { min-width: 52px; min-height: 48px; padding: 4px 6px; }
+      .mars-btns-row { grid-template-columns: repeat(2, 1fr); }
+      .adm-tabs { grid-template-columns: 1fr; }
     }
     .hidden { display: none !important; }
   </style>
@@ -1150,10 +1435,15 @@
           <span class="stat-label">Credits</span>
           <span class="stat-value amber" id="cashVal">$0</span>
         </div>
+        <div class="stat-chip">
+          <span class="stat-label">📦 Chatarra</span>
+          <span class="stat-value" style="color: var(--emerald)" id="scrapVal">0</span>
+        </div>
       </div>
       <div class="hud-panel" id="dilationPill">⏳ 1.0x</div>
       <button class="pill-btn" id="btnOpenHangar" aria-label="Hangar y Plano Estelar">🏛️ PLANOS / HANGAR</button>
       <button class="pill-btn" id="btnAutoHarvest" aria-label="Toggle Station Auto Harvest">🧲 AUTO: OFF</button>
+      <button class="admin-pill-btn" id="btnOpenAdminHud" aria-label="Consola Admin Secreta">⚙️ ADMIN</button>
       <button class="icon-btn" id="btnMute" aria-label="Toggle Sound">🔊</button>
       <button class="icon-btn" id="btnPause" aria-label="Pause Game">❚❚</button>
     </div>
@@ -1218,13 +1508,29 @@
     </div>
   </div>
 
+  <!-- MARS PROGRESSIVE TERRAFORMING HUD -->
+  <div id="marsBuildPanel" class="hidden">
+    <div class="mars-top-row">
+      <span id="marsProgressLbl" style="color:#10e890;">🔴 MARTE TERRAFORMADO: 0%</span>
+      <span id="marsCargoLbl" style="color:#fde047;">📦 CHATARRA: 0</span>
+    </div>
+    <div class="mars-bar-track"><div class="mars-bar-fill" id="marsBarFill"></div></div>
+    <div class="mars-btns-row">
+      <button class="mars-mod-btn" id="btnMarsDomes">🏠 Cúpula<br/>(2 📦 • +10%)</button>
+      <button class="mars-mod-btn" id="btnMarsAtmo">🗼 Torre Atmo<br/>(3 📦 • +15%)</button>
+      <button class="mars-mod-btn" id="btnMarsThermal">🔥 Reactor<br/>(3 📦 • +15%)</button>
+      <button class="mars-mod-btn" id="btnMarsHydro">🌲 Bosques<br/>(4 📦 • +20%)</button>
+      <button class="mars-mod-btn exit" id="btnMarsExit">↩ VOLVER<br/>A ÓRBITA</button>
+    </div>
+  </div>
+
   <!-- START SCREEN OVERLAY -->
   <div class="overlay" id="startOverlay">
     <div class="modal-card">
-      <div class="kicker">NASA ORBITAL DEFENSE DIVISION • DYSON PROTOCOL v1.2.0</div>
+      <div class="kicker">NASA ORBITAL DEFENSE DIVISION • DYSON PROTOCOL v1.3.0</div>
       <h1>ORBITAL INTERCEPTOR</h1>
       <p class="subtitle">
-        Defiende los <b>8 planetas reales del Sistema Solar</b>, compra el <b>Plano Estelar</b> y mejoras Mecha/Dron en el Hangar, visita la Tierra celebrando, viaja años luz a <b>Xeno-Prime</b> y destruye su estrella para erradicar los troyanos!
+        Defiende el Sistema Solar y <b>La Luna</b>, recoge <b>Chatarra Espacial</b> para viajar y <b>terraformar Marte</b> con bases y océanos, guarda tu progreso continuo y destruye la <b>Galaxia Xeno</b> en la batalla final interestelar!
       </p>
       <div class="record-strip">
         <div class="record-item">
@@ -1240,10 +1546,19 @@
           <span class="stat-value" style="color: var(--emerald)" id="menuConquest">UNCLAIMED</span>
         </div>
       </div>
+      <div id="adminSaveBox" class="hidden" style="margin-bottom:8px;">
+        <div class="continue-summary" id="adminSaveSummary" style="color:#fde68a;"></div>
+        <button class="cta-btn admin-save" id="btnContinueAdminSave">👑 CONTINUAR GUARDADO ADMIN</button>
+      </div>
+      <div id="continueCampaignBox" class="hidden" style="margin-bottom:8px;">
+        <div class="continue-summary" id="continueSummary"></div>
+        <button class="cta-btn continue" id="btnContinueCampaign">▶ CONTINUAR CAMPAÑA GUARDADA</button>
+      </div>
       <div class="btn-row">
         <button class="cta-btn" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
         <button class="cta-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
         <button class="cta-btn secondary" id="btnOpenTutorial">MANUAL</button>
+        <button class="cta-btn admin-btn" id="btnOpenAdminMenu">⚙️ ADMIN</button>
         <a class="cta-btn secondary hidden" id="btnDownloadApk" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:none;align-items:center;">ANDROID APK</a>
       </div>
     </div>
@@ -1401,6 +1716,7 @@
           <div class="chart-controls">
             <button class="chart-travel-btn" id="btnTravelSystem">⬆ VIAJAR AÑOS LUZ → SISTEMA XENO-PRIME</button>
             <button class="chart-destroy-btn hidden" id="btnDestroyAlienStar">⚡ DISPARAR CAÑÓN DE MASA A XENO-SOL</button>
+            <button class="chart-destroy-btn hidden" id="btnGalaxyBoss" style="border-color:#c084fc;background:rgba(168,85,247,0.28);">🌌 ASALTO FINAL: GALAXIA XENO</button>
           </div>
           <div class="chart-layout">
             <canvas id="starChartCanvas"></canvas>
@@ -1431,21 +1747,191 @@
     </div>
   </div>
 
+  <!-- ADMIN PASSWORD MODAL -->
+  <div class="overlay hidden" id="adminAuthOverlay">
+    <div class="modal-card" style="max-width:420px;border-color:rgba(251,191,36,0.72);">
+      <div class="kicker" style="color:#fbbf24;">ACCESO RESTRINGIDO • GOD MODE</div>
+      <h1 style="font-size:21px;color:#fef08a;">🔐 CONSOLA DE ADMINISTRADOR</h1>
+      <p class="subtitle">Ingresa la contraseña maestra para desbloquear el editor en vivo, creador de sistemas solares y editor de historias.</p>
+      <input type="password" id="adminPwdInput" placeholder="Contraseña..." autocomplete="off" style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid #fbbf24;background:#040916;color:#fff;font-size:16px;text-align:center;margin-bottom:8px;" />
+      <div id="adminPwdError" style="font-size:12px;color:#fda4af;min-height:18px;margin-bottom:10px;font-weight:700;"></div>
+      <div class="btn-row">
+        <button class="cta-btn admin-save" id="btnAdminAuthOk">🔓 DESBLOQUEAR</button>
+        <button class="cta-btn secondary" id="btnAdminAuthCancel">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECRET ADMIN CONSOLE (3 TABS) -->
+  <div class="overlay hidden" id="adminOverlay">
+    <div class="adm-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div class="kicker" style="color:#fbbf24;margin-bottom:2px;">GOD MODE EDITOR • SESIÓN AUTORIZADA</div>
+          <h2 style="margin:0;font-size:17px;color:#fef08a;">⚙️ PANEL DE ADMINISTRADOR SECRETO</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="admToast" style="font-size:11px;font-weight:800;color:#10e890;"></span>
+          <button class="cta-btn admin-save" id="btnAdmPlayNow" style="min-height:40px;padding:7px 14px;font-size:11px;">▶ JUGAR CON CAMBIOS</button>
+          <button class="cta-btn secondary" id="btnCloseAdmin" style="min-height:40px;padding:7px 14px;font-size:11px;">✕ CERRAR</button>
+        </div>
+      </div>
+
+      <div class="adm-tabs">
+        <button class="adm-tab-btn active" id="admTab1Btn">⚡ 1. EDITOR EN VIVO Y CHEATS</button>
+        <button class="adm-tab-btn" id="admTab2Btn">🪐 2. CREADOR DE PLANETAS Y SISTEMAS</button>
+        <button class="adm-tab-btn" id="admTab3Btn">📜 3. HISTORIAS, DIORAMAS Y JSON</button>
+      </div>
+
+      <!-- TAB 1: LIVE EDITOR, ADMIN ABUSE & ADMIN SAVE -->
+      <div class="adm-pane" id="admPane1">
+        <div class="adm-section">
+          <h4>🎛️ Editor de Partida en Vivo</h4>
+          <div class="adm-form-grid">
+            <label>Créditos ($)<input type="number" id="admCash" min="0" step="100" /></label>
+            <label>Chatarra Espacial (📦)<input type="number" id="admScrap" min="0" step="5" /></label>
+            <label>Puntuación<input type="number" id="admScore" min="0" step="500" /></label>
+            <label>Tier / Nivel<input type="number" id="admTier" min="1" max="99" step="1" /></label>
+            <label>Integridad Estación (%)<input type="number" id="admHull" min="1" max="100" step="5" /></label>
+            <label>Energía de Fusión (%)<input type="number" id="admFuel" min="0" max="100" step="5" /></label>
+          </div>
+          <div style="margin-top:10px;">
+            <label style="font-size:11px;font-weight:800;color:#10e890;display:flex;justify-content:space-between;">
+              <span>🌿 Terraformación de Marte</span>
+              <span id="admMarsPctLbl">0%</span>
+            </label>
+            <input type="range" id="admMarsPct" min="0" max="100" value="0" style="width:100%;accent-color:#10e890;min-height:36px;" />
+          </div>
+          <button class="cta-btn" id="btnAdmApplyStats" style="margin-top:8px;min-height:44px;padding:8px 16px;font-size:12px;">✔ APLICAR VALORES A LA PARTIDA ACTUAL</button>
+        </div>
+
+        <div class="adm-section">
+          <h4>🔥 Admin Abuse / Eventos Instantáneos</h4>
+          <div class="adm-abuse-grid">
+            <button class="adm-abuse-btn" id="btnAdmScrapRain">🌧️ LLUVIA MASIVA DE CHATARRA</button>
+            <button class="adm-abuse-btn danger" id="btnAdmGiantTrojan">☄️ INVOCAR JEFE TROJANO GIGANTE</button>
+            <button class="adm-abuse-btn" id="btnAdmInfMecha">🤖 MODO MECHA INFINITO: OFF</button>
+            <button class="adm-abuse-btn danger" id="btnAdmDestroyXenoSol">💥 DESTRUIR XENO-SOL AL INSTANTE</button>
+            <button class="adm-abuse-btn" id="btnAdmAllUpgrades">🔓 DESBLOQUEAR TODAS LAS MEJORAS</button>
+          </div>
+        </div>
+
+        <div class="adm-section">
+          <h4>👑 Guardado Admin (Ranura Independiente en localStorage)</h4>
+          <div id="admSaveStatus" style="font-size:11px;color:#fde68a;margin-bottom:8px;font-family:ui-monospace,monospace;"></div>
+          <label style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:#e2e8f0;margin-bottom:10px;cursor:pointer;">
+            <input type="checkbox" id="chkAdmShowOnMenu" checked style="width:20px;height:20px;accent-color:#fbbf24;" />
+            <span>Mostrar botón "👑 CONTINUAR GUARDADO ADMIN" en el Menú Principal</span>
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="cta-btn admin-save" id="btnAdmSaveSlot" style="min-height:44px;padding:8px 14px;font-size:12px;">💾 GUARDAR EN RANURA ADMIN</button>
+            <button class="adm-mini-btn danger" id="btnAdmClearSlot" style="min-height:44px;padding:8px 14px;">🗑️ BORRAR GUARDADO ADMIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CUSTOM PLANET & SOLAR SYSTEM CREATOR -->
+      <div class="adm-pane hidden" id="admPane2">
+        <div class="adm-section">
+          <h4>🌟 Crear Nuevo Sistema Solar Viajable</h4>
+          <div class="adm-form-grid">
+            <label>Nombre del Sistema<input type="text" id="admNewSysName" placeholder="Ej: SISTEMA ALPHA-RD" /></label>
+            <label>Estrella Central<input type="text" id="admNewSysStar" placeholder="Ej: SOL AZUL DE ORIÓN" /></label>
+            <label>Color Estrella 1<input type="color" id="admNewSysCol1" value="#38bdf8" style="height:38px;padding:2px;" /></label>
+            <label>Color Estrella 2<input type="color" id="admNewSysCol2" value="#7e22ce" style="height:38px;padding:2px;" /></label>
+          </div>
+          <button class="adm-mini-btn" id="btnAdmCreateSystem" style="margin-top:8px;min-height:42px;padding:6px 14px;">🌟 CREAR SISTEMA ESTELAR</button>
+        </div>
+
+        <div class="adm-section">
+          <h4>🪐 Creador Visual de Planetas Custom</h4>
+          <div class="adm-form-grid">
+            <label>Sistema Destino<select id="admPlSystem"></select></label>
+            <label>Nombre del Planeta<input type="text" id="admPlName" value="NOVA QUISQUEYA" /></label>
+            <label>Distancia Orbital (150–1250)<input type="number" id="admPlOrbit" min="150" max="1250" value="540" /></label>
+            <label>Radio / Tamaño (10–42)<input type="number" id="admPlRadius" min="10" max="42" value="20" /></label>
+            <label>Velocidad Orbital (-0.8 a 0.8)<input type="number" id="admPlSpeed" min="-0.8" max="0.8" step="0.05" value="0.26" /></label>
+            <label>Gravedad<input type="text" id="admPlGravity" value="1.15 G" /></label>
+            <label>Temperatura<input type="text" id="admPlTemp" value="24 °C" /></label>
+            <label>Lunas Orbitales (0–3)<select id="admPlMoons"><option value="0">0 Lunas</option><option value="1" selected>1 Luna</option><option value="2">2 Lunas</option><option value="3">3 Lunas</option></select></label>
+          </div>
+
+          <div style="margin-top:8px;font-size:10px;font-weight:800;color:#93c5fd;">BIOMA / TEXTURA PROCEDURAL</div>
+          <div class="adm-biome-grid" id="admBiomeGrid"></div>
+
+          <div class="adm-form-grid" style="margin-top:8px;">
+            <label>Color Primario<input type="color" id="admPlCol1" value="#38bdf8" style="height:38px;padding:2px;" /></label>
+            <label>Color Secundario<input type="color" id="admPlCol2" value="#1e3a8a" style="height:38px;padding:2px;" /></label>
+            <label>Atmósfera<input type="color" id="admPlAtmo" value="#7dd3fc" style="height:38px;padding:2px;" /></label>
+            <label style="flex-direction:row;align-items:center;gap:8px;padding-top:16px;cursor:pointer;">
+              <input type="checkbox" id="admPlRings" style="width:20px;height:20px;accent-color:#fbbf24;" />
+              <span>🪐 Tiene Anillos</span>
+            </label>
+          </div>
+
+          <div class="adm-preview-wrap">
+            <canvas id="admPreviewCanvas" width="132" height="110"></canvas>
+            <div style="flex:1;min-width:190px;">
+              <div style="font-size:11px;color:#cbd5e1;margin-bottom:8px;">Vista previa en tiempo real. Se inyectará al instante en la órbita jugable y en el Plano Estelar.</div>
+              <button class="cta-btn" id="btnAdmAddPlanet" style="min-height:46px;padding:10px 18px;font-size:12px;">✨ AÑADIR AL UNIVERSO</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-section">
+          <h4>🌌 Planetas y Sistemas Custom Guardados</h4>
+          <div id="admCustomList"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TIMELINE CREATOR & JSON EXPORT/IMPORT -->
+      <div class="adm-pane hidden" id="admPane3">
+        <div class="adm-section">
+          <h4>📜 Editor de Historia Evolutiva y Efectos de Diorama</h4>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:#93c5fd;">
+            Seleccionar Planeta o Estrella
+            <select id="admHistBodySelect"></select>
+          </label>
+          <div id="admErasList"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button class="adm-mini-btn" id="btnAdmAddEra" style="min-height:42px;">➕ AÑADIR ERA</button>
+            <button class="cta-btn" id="btnAdmSaveHistory" style="min-height:42px;padding:8px 14px;font-size:12px;">💾 GUARDAR HISTORIA</button>
+            <button class="adm-mini-btn" id="btnAdmPreviewDiorama" style="min-height:42px;">🎞️ PROBAR EN DIORAMA</button>
+            <button class="adm-mini-btn danger" id="btnAdmResetHistory" style="min-height:42px;">↺ RESTAURAR ORIGINAL</button>
+          </div>
+        </div>
+
+        <div class="adm-section">
+          <h4>🔁 Exportar / Importar Universo e Historias (JSON)</h4>
+          <textarea id="admJsonBox" rows="4" placeholder="Pulsa Exportar JSON para generar el respaldo, o pega aquí un JSON para importarlo..."></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="adm-mini-btn" id="btnAdmExportJson" style="min-height:42px;">📤 EXPORTAR JSON</button>
+            <button class="adm-mini-btn" id="btnAdmCopyJson" style="min-height:42px;">📋 COPIAR</button>
+            <button class="cta-btn admin-save" id="btnAdmImportJson" style="min-height:42px;padding:8px 14px;font-size:11px;">📥 IMPORTAR JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="v12_cosmos.js"></script>
   <script src="v12_systems.js"></script>
+  <script src="v13_galaxy_boss.js"></script>
+  <script src="v13_admin.js"></script>
   <script>
   (() => {
     'use strict';
 
     /* =========================================================================
-       1. PERSISTENCE (localStorage)
+       1. PERSISTENCE (localStorage) + CONTINUOUS FIDELITY CAMPAIGN AUTO-SAVE
        ========================================================================= */
     const STORAGE_KEYS = {
       HIGH_SCORE: 'orbital_interceptor_highscore_v1',
       BEST_TIER: 'orbital_interceptor_best_tier_v1',
       MUTED: 'orbital_interceptor_muted_v1',
       SEEN_TUTORIAL: 'orbital_interceptor_seen_tut_v1',
-      CONQUEST: 'orbital_interceptor_conquest_v11'
+      CONQUEST: 'orbital_interceptor_conquest_v11',
+      CAMPAIGN_SAVE: 'orbital_interceptor_campaign_v130'
     };
 
     function loadNumber(key, fallback = 0) {
@@ -1456,6 +1942,53 @@
     }
     function saveValue(key, val) {
       try { localStorage.setItem(key, String(val)); } catch (_) {}
+    }
+
+    function readCampaignSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.CAMPAIGN_SAVE);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.v === 130) ? parsed : null;
+      } catch (_) { return null; }
+    }
+
+    function clearCampaignSave() {
+      try { localStorage.removeItem(STORAGE_KEYS.CAMPAIGN_SAVE); } catch (_) {}
+    }
+
+    let autoSaveAccumulator = 0;
+    function saveCampaignState() {
+      if (!sim || sim.gameMode !== 'FIDELITY') return;
+      if (appState !== STATE.PLAYING && appState !== STATE.PAUSED && appState !== STATE.VICTORY) return;
+      try {
+        const payload = {
+          v: 130,
+          savedAt: Date.now(),
+          score: sim.score,
+          cash: sim.cash,
+          fuel: sim.fuel,
+          hull: sim.hull,
+          tier: sim.tier,
+          tierProgress: sim.tierProgress,
+          tierQuota: sim.tierQuota,
+          scrapCargo: sim.scrapCargo || 0,
+          trojansVaporized: sim.trojansVaporized || 0,
+          asteroidsHandled: sim.asteroidsHandled || 0,
+          autoHarvest: Boolean(sim.autoHarvest),
+          blueprintUnlocked: Boolean(sim.blueprintUnlocked),
+          trojansEradicated: Boolean(sim.trojansEradicated),
+          xenoGalaxyDestroyed: Boolean(sim.xenoGalaxyDestroyed),
+          upgrades: sim.upgrades || {},
+          planetCatalog: sim.planetCatalog || {},
+          marsTerraform: sim.marsTerraform ? {
+            percent: sim.marsTerraform.percent || 0,
+            completed: Boolean(sim.marsTerraform.completed),
+            bases: sim.marsTerraform.bases || { domes: 0, atmo: 0, thermal: 0, hydro: 0 }
+          } : { percent: 0, completed: false, bases: { domes: 0, atmo: 0, thermal: 0, hydro: 0 } }
+        };
+        localStorage.setItem(STORAGE_KEYS.CAMPAIGN_SAVE, JSON.stringify(payload));
+      } catch (_) {}
     }
 
     /* =========================================================================
@@ -1823,9 +2356,14 @@
     const elTierLabel = document.getElementById('tierLabel');
     const elScoreVal = document.getElementById('scoreVal');
     const elCashVal = document.getElementById('cashVal');
+    const elScrapVal = document.getElementById('scrapVal');
     const elPrompt = document.getElementById('contextPrompt');
     const elVignette = document.getElementById('alertVignette');
     const elDilationPill = document.getElementById('dilationPill');
+    const marsBuildPanel = document.getElementById('marsBuildPanel');
+    const marsProgressLbl = document.getElementById('marsProgressLbl');
+    const marsCargoLbl = document.getElementById('marsCargoLbl');
+    const marsBarFill = document.getElementById('marsBarFill');
     const btnOpenHangar = document.getElementById('btnOpenHangar');
     const abilityBar = document.getElementById('abilityBar');
     const abMecha = document.getElementById('abMecha');
@@ -2280,6 +2818,41 @@
     // Game Simulation State
     let sim = null;
 
+    function buildOrbitalPlanetsList() {
+      if (!window.ORBITAL_V12) return [];
+      const solarOnly = window.ORBITAL_V12.SOLAR_BODIES.filter(b => !b.isStar && !b.isEarth && !b.isMoon);
+      const customExtra = window.ORBITAL_V12.getCustomPlanets
+        ? window.ORBITAL_V12.getCustomPlanets().filter(p => p.system !== 'ALIEN')
+        : [];
+      return solarOnly.concat(customExtra).map(b => ({
+        ...b,
+        r: b.gameR || Math.round((b.r || 18) * 1.4),
+        x: SUN_POS.x + Math.cos(b.angle) * b.orbitR,
+        y: SUN_POS.y + Math.sin(b.angle) * b.orbitR * 0.56
+      }));
+    }
+
+    function syncCustomOrbitalPlanets(s) {
+      if (!s) return;
+      const oldAngles = {};
+      for (const pl of s.planets || []) oldAngles[pl.id] = pl.angle;
+      s.planets = buildOrbitalPlanetsList();
+      for (const pl of s.planets) {
+        if (typeof oldAngles[pl.id] === 'number') {
+          pl.angle = oldAngles[pl.id];
+          pl.x = SUN_POS.x + Math.cos(pl.angle) * pl.orbitR;
+          pl.y = SUN_POS.y + Math.sin(pl.angle) * pl.orbitR * 0.56;
+        }
+        if (pl.id === 'mars' && s.marsTerraform) {
+          pl.terraform01 = (s.marsTerraform.percent || 0) / 100;
+        }
+        if (s.planetCatalog && !s.planetCatalog[pl.id]) {
+          s.planetCatalog[pl.id] = { researched: true, conquered: false };
+        }
+      }
+      if (v12Ui) v12Ui.refreshIfOpen();
+    }
+
     function createInitialSim(mode = selectedGameMode) {
       const stars = [];
       for (let i = 0; i < 360; i++) {
@@ -2293,18 +2866,13 @@
         });
       }
 
-      // Earth is already rendered right beneath our Space Station (EARTH_POS),
-      // so the other 7 real planets orbit the Sun without duplicating Earth!
-      const solarPlanets = (window.ORBITAL_V12 ? window.ORBITAL_V12.SOLAR_BODIES.filter(b => !b.isStar && !b.isEarth) : []).map(b => ({
-        ...b,
-        r: b.gameR,
-        x: SUN_POS.x + Math.cos(b.angle) * b.orbitR,
-        y: SUN_POS.y + Math.sin(b.angle) * b.orbitR * 0.56
-      }));
+      // Earth is rendered beneath our Space Station (EARTH_POS) and Moon orbits EARTH_POS,
+      // while the other 7 real planets + any Custom Solar/System planets orbit the Sun!
+      const solarPlanets = buildOrbitalPlanetsList();
 
       const simObj = {
         time: 0,
-        worldPhase: 'ORBITAL', // ORBITAL | COSMIC_ZOOM | PLANET_INVASION | OMNI_ZOOM | STAR_DESTROY
+        worldPhase: 'ORBITAL', // ORBITAL | COSMIC_ZOOM | PLANET_INVASION | OMNI_ZOOM | STAR_DESTROY | MARS_SURFACE | GALAXY_BOSS
         score: 0,
         cash: 0,
         fuel: 100,
@@ -2448,7 +3016,7 @@
     }
 
     let nextAstId = 1;
-    function spawnAsteroid(s, isBoss = false) {
+    function spawnAsteroid(s, isBoss = false, forceTrojan = false) {
       // Spawn from left, top-left, or lower-right edges heading across orbital sector (away from Black Hole)
       const side = Math.floor(Math.random() * 3);
       let x, y;
@@ -2480,8 +3048,8 @@
 
       const mass = isBoss ? 4.8 : (1.1 + (radius - 30) * 0.045);
 
-      // 70% Safe, 30% Alien Trojan Horse (0% once Xeno-Sol is destroyed!)
-      const isTrojan = s.trojansEradicated ? false : (isBoss ? true : (Math.random() < 0.30));
+      // 70% Safe, 30% Alien Trojan Horse (0% once Xeno-Sol is destroyed unless forced by Admin!)
+      const isTrojan = forceTrojan ? true : (s.trojansEradicated ? false : (isBoss ? true : (Math.random() < 0.30)));
       const safeTypes = ['ICE', 'METAL', 'ROCK'];
       const trojanTypes = ['CIRCUIT', 'BIO'];
       const subType = isTrojan
@@ -2738,6 +3306,7 @@
       if (appState === STATE.PLAYING && sim) {
         if (sim.worldPhase === 'ORBITAL') triggerGrabClaw();
         else if (sim.worldPhase === 'PLANET_INVASION') handleInvasionPrimaryAction();
+        else if (sim.worldPhase === 'GALAXY_BOSS' && window.ORBITAL_V13) window.ORBITAL_V13.fireGalaxyBossShot(sim, audio);
       }
     }, () => {
       input.fireHold = false;
@@ -2775,6 +3344,7 @@
         if (appState === STATE.PLAYING && sim && !e.repeat) {
           if (sim.worldPhase === 'ORBITAL') triggerGrabClaw();
           else if (sim.worldPhase === 'PLANET_INVASION') handleInvasionPrimaryAction();
+          else if (sim.worldPhase === 'GALAXY_BOSS' && window.ORBITAL_V13) window.ORBITAL_V13.fireGalaxyBossShot(sim, audio);
         }
       }
       if (e.code === 'KeyX' && appState === STATE.PLAYING && sim && !e.repeat) {
@@ -3114,6 +3684,7 @@
         setBanner(sim, `TIER ${sim.tier} INITIATED! +${bonus} CLEAR BONUS • HULL +20%`, 'normal', 4.0);
         addPopup(sim, sim.player.x, sim.player.y - 50, `TIER ${sim.tier} UNLOCKED!`, '#00f0ff');
       }
+      saveCampaignState();
     }
 
     /* =========================================================================
@@ -3505,6 +4076,45 @@
         const fy = INV_GROUND_Y - 180 - Math.random() * 240;
         inv.fireworks.push({ x: fx, y: fy, color: colors[i % colors.length], timer: i * 0.25, burst: false });
       }
+      saveCampaignState();
+      syncHudDom();
+    }
+
+    function exitMarsToOrbit(s) {
+      if (!s) return;
+      s.worldPhase = 'ORBITAL';
+      s.player.x = STATION_POS.x - 180;
+      s.player.y = STATION_POS.y + 40;
+      s.player.vx = 0;
+      s.player.vy = 0;
+      s.camera.x = s.player.x;
+      s.camera.y = s.player.y;
+      s.camera.zoom = 0.92;
+      setBanner(s, '🛰️ DE REGRESO EN ÓRBITA TERRESTRE', 'normal', 3.5);
+      saveCampaignState();
+      syncHudDom();
+    }
+
+    function handleGalaxyBossVictory(s) {
+      if (!s) return;
+      s.worldPhase = 'ORBITAL';
+      s.asteroids = s.asteroids.filter(a => !a.isTrojan);
+      s.solarRaiders = [];
+      s.player.x = STATION_POS.x - 180;
+      s.player.y = STATION_POS.y + 40;
+      s.player.vx = 0;
+      s.player.vy = 0;
+      s.hull = 100;
+      s.fuel = 100;
+      s.camera.x = s.player.x;
+      s.camera.y = s.player.y;
+      s.camera.zoom = 0.92;
+      document.getElementById('victoryKicker').textContent = '🌌 ¡GALAXIA XENO ANIQUILADA!';
+      document.getElementById('victoryTitle').textContent = '¡VICTORIA INTERESTELAR!';
+      document.getElementById('victorySubtitle').textContent =
+        'Derrotaste al Emperador del Nexo Xeno entre planetas aleatorios y colisiones de galaxias. La Galaxia Xeno explotó para siempre y el agujero negro te devolvió triunfante a tu Sistema Solar!';
+      saveCampaignState();
+      triggerVictoryScreen(s);
       syncHudDom();
     }
 
@@ -3518,14 +4128,14 @@
       }
       document.getElementById('vicScore').textContent = s.score.toLocaleString();
       document.getElementById('vicBest').textContent = highScore.toLocaleString();
-      document.getElementById('vicScrap').textContent = s.invasion ? s.invasion.scrapCollected : 0;
+      document.getElementById('vicScrap').textContent = s.invasion ? s.invasion.scrapCollected : (s.scrapCargo || 0);
       document.getElementById('vicEnemies').textContent = s.invasion ? s.invasion.enemiesDefeated : 0;
       victoryOverlay.classList.remove('hidden');
       updateMenuRecords();
     }
 
     /* =========================================================================
-       8. SIMULATION UPDATE LOOP (ORBITAL / COSMIC_ZOOM / PLANET_INVASION)
+       8. SIMULATION UPDATE LOOP (ORBITAL / COSMIC_ZOOM / PLANET_INVASION / MARS / GALAXY_BOSS)
        ========================================================================= */
     function updateSim(dt) {
       const s = sim;
@@ -3534,9 +4144,36 @@
       if (s.flashAlpha > 0) s.flashAlpha = Math.max(0, s.flashAlpha - dt * 1.1);
       if (s.sunFlare > 0) s.sunFlare = Math.max(0, s.sunFlare - dt * 1.2);
 
+      // Continuous Fidelity auto-save every 2.5 seconds
+      autoSaveAccumulator += dt;
+      if (autoSaveAccumulator >= 2.5) {
+        autoSaveAccumulator = 0;
+        saveCampaignState();
+      }
+
+      if (s.worldPhase === 'MARS_SURFACE') {
+        if (window.ORBITAL_V13) {
+          window.ORBITAL_V13.updateMarsTerraforming(s, dt, getMergedStickInput());
+        }
+        syncHudDom();
+        return;
+      }
+      if (s.worldPhase === 'GALAXY_BOSS') {
+        if (window.ORBITAL_V13) {
+          window.ORBITAL_V13.updateGalaxyBoss(s, dt, getMergedStickInput(), input, {
+            audio, spawnParticles, addPopup, setBanner, triggerGameOver,
+            onGalaxyVictory: () => handleGalaxyBossVictory(s)
+          });
+        }
+        syncHudDom();
+        return;
+      }
       if (s.worldPhase === 'STAR_DESTROY') {
         if (window.ORBITAL_V12_SYS) {
-          window.ORBITAL_V12_SYS.updateStarDestroy(s, dt, audio, spawnParticles, addPopup, setBanner, syncHudDom);
+          window.ORBITAL_V12_SYS.updateStarDestroy(s, dt, audio, spawnParticles, addPopup, setBanner, () => {
+            saveCampaignState();
+            syncHudDom();
+          });
         }
         return;
       }
@@ -3607,6 +4244,18 @@
         pl.angle += pl.speed * extDt;
         pl.x = SUN_POS.x + Math.cos(pl.angle) * pl.orbitR;
         pl.y = SUN_POS.y + Math.sin(pl.angle) * pl.orbitR * 0.56;
+        if (pl.id === 'mars' && s.marsTerraform) {
+          pl.terraform01 = (s.marsTerraform.percent || 0) / 100;
+        }
+      }
+
+      // Moon orbiting Earth (passes gracefully across upper Earth sky & behind Earth horizon!)
+      if (s.moon) {
+        const mSpd = s.moon.behindEarth ? s.moon.speed * 1.85 : s.moon.speed;
+        s.moon.angle += mSpd * extDt;
+        s.moon.x = EARTH_POS.x + Math.cos(s.moon.angle) * 1080;
+        s.moon.y = EARTH_POS.y + Math.sin(s.moon.angle) * 1950;
+        s.moon.behindEarth = s.moon.y > (EARTH_POS.y - EARTH_POS.r + 36);
       }
 
       // Station ring rotation & armor animation
@@ -3855,9 +4504,10 @@
           s.fuel = Math.min(100, s.fuel + deb.fuelValue);
           s.score += 35;
           s.cash += 25;
+          s.scrapCargo = (s.scrapCargo || 0) + 1;
           audio.playHarvestBlip();
           spawnParticles(s, deb.x, deb.y, 0, 0, '#ffb020', 8, 2.5, 0.35);
-          addPopup(s, deb.x, deb.y - 12, `+${deb.fuelValue}% FUEL`, '#ffb020');
+          addPopup(s, deb.x, deb.y - 12, `+${deb.fuelValue}% FUEL • +1 📦`, '#ffb020');
           s.debris.splice(i, 1);
         }
       }
@@ -4856,11 +5506,13 @@
 
       elScoreVal.textContent = s.score.toLocaleString();
       elCashVal.textContent = s.gameMode === 'SANDBOX' ? '∞ SANDBOX' : ('$' + s.cash.toLocaleString());
+      if (elScrapVal) elScrapVal.textContent = s.gameMode === 'SANDBOX' ? '∞' : (s.scrapCargo || 0);
       elAlertBanner.textContent = s.bannerMsg;
       elAlertBanner.className = s.bannerType === 'red' ? 'red' : (s.bannerType === 'warn' ? 'warn' : '');
 
       const controlsLayer = document.getElementById('controlsLayer');
       const radarLbl = document.getElementById('radarLabel');
+      const actionCluster = document.getElementById('actionCluster');
 
       // Time Dilation Pill
       if (elDilationPill) {
@@ -4871,6 +5523,7 @@
 
       // Sync Active HUD Ability Bar
       const hideAbilities = s.worldPhase === 'COSMIC_ZOOM' || s.worldPhase === 'OMNI_ZOOM' || s.worldPhase === 'STAR_DESTROY'
+        || s.worldPhase === 'MARS_SURFACE'
         || (s.worldPhase === 'ORBITAL' && s.station.mode === 'MASS_DRIVER_AIM');
       const hasAnyAbility = s.upgrades && (s.upgrades.mecha || s.upgrades.drone || s.upgrades.miniHole || s.upgrades.supernova);
       if (abilityBar) {
@@ -4895,6 +5548,57 @@
       if (btnOpenHangar) {
         btnOpenHangar.style.display = (s.worldPhase === 'COSMIC_ZOOM' || s.worldPhase === 'OMNI_ZOOM' || s.worldPhase === 'STAR_DESTROY') ? 'none' : '';
       }
+
+      if (marsBuildPanel) marsBuildPanel.classList.toggle('hidden', s.worldPhase !== 'MARS_SURFACE');
+      if (actionCluster) actionCluster.style.display = s.worldPhase === 'MARS_SURFACE' ? 'none' : '';
+
+      if (s.worldPhase === 'MARS_SURFACE') {
+        zoomHud.classList.add('hidden');
+        if (controlsLayer) controlsLayer.style.display = '';
+        if (radarLbl) radarLbl.style.display = 'none';
+        btnAutoHarvest.style.display = 'none';
+        massDriverControls.classList.add('hidden');
+        elFuelTitle.textContent = 'Mars Atmo';
+        elHullTitle.textContent = 'Colonias';
+        const pct = s.marsTerraform ? s.marsTerraform.percent : 0;
+        const cargo = s.gameMode === 'SANDBOX' ? 999 : (s.scrapCargo || 0);
+        if (marsProgressLbl) marsProgressLbl.textContent = `🔴 MARTE TERRAFORMADO: ${pct}%`;
+        if (marsCargoLbl) marsCargoLbl.textContent = `📦 CHATARRA: ${s.gameMode === 'SANDBOX' ? '∞' : cargo}`;
+        if (marsBarFill) marsBarFill.style.width = `${pct}%`;
+        const bDomes = document.getElementById('btnMarsDomes');
+        const bAtmo = document.getElementById('btnMarsAtmo');
+        const bTherm = document.getElementById('btnMarsThermal');
+        const bHydro = document.getElementById('btnMarsHydro');
+        if (bDomes) bDomes.disabled = pct >= 100 || cargo < 2;
+        if (bAtmo) bAtmo.disabled = pct >= 100 || cargo < 3;
+        if (bTherm) bTherm.disabled = pct >= 100 || cargo < 3;
+        if (bHydro) bHydro.disabled = pct >= 100 || cargo < 4;
+        elPrompt.textContent = pct >= 100
+          ? '🌿 ¡MARTE TERRAFORMADO AL 100%! MIRA SU 5ª ERA EN EL PLANO ESTELAR'
+          : '🚀 ENTREGA CHATARRA PARA CONSTRUIR CÚPULAS, TORRES Y BOSQUES EN MARTE';
+        elPrompt.classList.add('visible');
+        return;
+      }
+
+      if (s.worldPhase === 'GALAXY_BOSS') {
+        zoomHud.classList.add('hidden');
+        if (controlsLayer) controlsLayer.style.display = '';
+        if (radarLbl) radarLbl.style.display = 'none';
+        btnAutoHarvest.style.display = 'none';
+        massDriverControls.classList.add('hidden');
+        elFuelTitle.textContent = 'Plasma Core';
+        elHullTitle.textContent = 'Ship Hull';
+        btnGrab.classList.add('plasma-mode');
+        setBtnVisual(btnGrab, '🔥', 'Plasma<br/>Cannon');
+        btnScan.classList.add('disabled');
+        btnMassDriver.style.display = 'none';
+        setBtnVisual(btnHarvest, '🧲', 'Deflect<br/>Planet');
+        elPrompt.textContent = '🌌 ¡ESQUIVA O DEVUELVE PLANETAS CON [DEFLECT] Y DESTRUYE AL EMPERADOR XENO!';
+        elPrompt.classList.add('visible');
+        return;
+      }
+
+      setBtnVisual(btnHarvest, '◈', 'Harvest<br/>Debris');
 
       if (s.worldPhase === 'COSMIC_ZOOM' || s.worldPhase === 'OMNI_ZOOM' || s.worldPhase === 'STAR_DESTROY') {
         zoomHud.classList.toggle('hidden', s.worldPhase === 'STAR_DESTROY');
@@ -5032,6 +5736,24 @@
       const s = sim;
       if (!s) return;
 
+      if (s.worldPhase === 'MARS_SURFACE') {
+        if (window.ORBITAL_V13) window.ORBITAL_V13.drawMarsTerraforming(ctx, viewW, viewH, s);
+        if (s.flashAlpha > 0) {
+          ctx.fillStyle = s.flashColor; ctx.globalAlpha = s.flashAlpha;
+          ctx.fillRect(0, 0, viewW, viewH); ctx.globalAlpha = 1;
+        }
+        return;
+      }
+
+      if (s.worldPhase === 'GALAXY_BOSS') {
+        if (window.ORBITAL_V13) window.ORBITAL_V13.drawGalaxyBoss(ctx, viewW, viewH, s);
+        if (s.flashAlpha > 0) {
+          ctx.fillStyle = s.flashColor; ctx.globalAlpha = s.flashAlpha;
+          ctx.fillRect(0, 0, viewW, viewH); ctx.globalAlpha = 1;
+        }
+        return;
+      }
+
       if (s.worldPhase === 'STAR_DESTROY') {
         if (window.ORBITAL_V12_SYS) window.ORBITAL_V12_SYS.drawStarDestroy(ctx, viewW, viewH, s);
         if (s.flashAlpha > 0) {
@@ -5106,8 +5828,10 @@
       drawSun(s);
       drawBlackHole(s);
 
-      // 3. Curved Earth & Atmosphere
+      // 3. Curved Earth, Atmosphere & Orbiting Moon!
+      if (s.moon && s.moon.behindEarth) drawMoonOrb(s);
       drawEarth(s);
+      if (s.moon && !s.moon.behindEarth) drawMoonOrb(s);
 
       // 4. Orbital Arena Grid & Orbiting Planets around the Sun
       drawOrbitalGrid(s);
@@ -5275,6 +5999,35 @@
       }
     }
 
+    function drawMoonOrb(s) {
+      if (!s.moon) return;
+      const m = s.moon;
+      // Subtle lunar orbit arc behind Earth
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+      ctx.setLineDash([7, 10]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(EARTH_POS.x, EARTH_POS.y, 1080, 1950, 0, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const moonBody = window.ORBITAL_V12
+        ? window.ORBITAL_V12.SOLAR_BODIES.find(b => b.id === 'moon')
+        : null;
+      if (moonBody && window.ORBITAL_V12) {
+        window.ORBITAL_V12.drawTexturedPlanet(ctx, moonBody, m.x, m.y, m.r, s.time, true);
+      } else {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = '800 10px ui-monospace, monospace';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.fillText('LA LUNA', m.x, m.y + m.r + 14);
+      ctx.restore();
+    }
+
     function drawPlanets(s) {
       for (const pl of s.planets) {
         // 2.5D Tilted Solar Orbit Ellipse
@@ -5288,7 +6041,10 @@
         ctx.setLineDash([]);
 
         if (window.ORBITAL_V12) {
-          window.ORBITAL_V12.drawTexturedPlanet(ctx, pl, pl.x, pl.y, pl.r, s.time, true);
+          const tfOpt = pl.id === 'mars' && s.marsTerraform
+            ? { terraform01: (s.marsTerraform.percent || 0) / 100 }
+            : null;
+          window.ORBITAL_V12.drawTexturedPlanet(ctx, pl, pl.x, pl.y, pl.r, s.time, true, tfOpt);
         } else {
           ctx.fillStyle = pl.color1;
           ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill();
@@ -5296,9 +6052,14 @@
 
         // Planet label
         ctx.font = '800 10px ui-monospace, monospace';
-        ctx.fillStyle = pl.isEarth ? '#7dd3fc' : 'rgba(226, 232, 240, 0.85)';
+        ctx.fillStyle = pl.id === 'mars' && s.marsTerraform && s.marsTerraform.percent >= 100
+          ? '#10e890'
+          : (pl.isEarth ? '#7dd3fc' : 'rgba(226, 232, 240, 0.85)');
         ctx.textAlign = 'center';
-        ctx.fillText(pl.name, pl.x, pl.y + pl.r + 15);
+        const mLabel = (pl.id === 'mars' && s.marsTerraform && s.marsTerraform.percent > 0)
+          ? `MARTE (${s.marsTerraform.percent}%)`
+          : pl.name;
+        ctx.fillText(mLabel, pl.x, pl.y + pl.r + 15);
         ctx.restore();
       }
     }
@@ -7570,6 +8331,33 @@
         mc.textContent = multiverseConquered ? '🇩🇴 CLAIMED' : 'UNCLAIMED';
         mc.style.color = multiverseConquered ? 'var(--emerald)' : 'var(--amber)';
       }
+
+      const saved = readCampaignSave();
+      const contBox = document.getElementById('continueCampaignBox');
+      const contSum = document.getElementById('continueSummary');
+      const btnNew = document.getElementById('btnLaunch');
+      if (contBox) {
+        contBox.classList.toggle('hidden', !saved);
+        if (saved && contSum) {
+          const mPct = saved.marsTerraform ? saved.marsTerraform.percent : 0;
+          contSum.textContent = `GUARDADO: TIER ${saved.tier || 1} • $${(saved.cash || 0).toLocaleString()} • 📦 ${saved.scrapCargo || 0} • MARTE ${mPct}%`;
+        }
+      }
+      if (btnNew) {
+        btnNew.textContent = saved ? '🆕 NUEVA PARTIDA FIDELIDAD' : '🛡️ MODO FIDELIDAD';
+      }
+
+      const admSaved = window.ORBITAL_V13_ADMIN ? window.ORBITAL_V13_ADMIN.readAdminSave() : null;
+      const admBox = document.getElementById('adminSaveBox');
+      const admSum = document.getElementById('adminSaveSummary');
+      if (admBox) {
+        const showAdm = Boolean(admSaved && admSaved.showOnMenu);
+        admBox.classList.toggle('hidden', !showAdm);
+        if (showAdm && admSum) {
+          const amPct = admSaved.marsTerraform ? admSaved.marsTerraform.percent : 0;
+          admSum.textContent = `GUARDADO ADMIN: TIER ${admSaved.tier || 1} • $${(admSaved.cash || 0).toLocaleString()} • 📦 ${admSaved.scrapCargo || 0} • MARTE ${amPct}%`;
+        }
+      }
     }
     updateMenuRecords();
 
@@ -7582,6 +8370,7 @@
           if (sim) appState = STATE.PLAYING;
         },
         syncHud: syncHudDom,
+        onAutoSave: saveCampaignState,
         playBuy: () => audio.playEarthChime(),
         playSelect: () => audio.playHarvestBlip(),
         playWarp: () => audio.playWhiteHoleBurst(),
@@ -7590,11 +8379,163 @@
         },
         launchStarDestroy: () => {
           if (sim) enterStarDestroy(sim);
+        },
+        launchMarsTerraform: () => {
+          if (sim && window.ORBITAL_V13) {
+            appState = STATE.PLAYING;
+            pauseOverlay.classList.add('hidden');
+            window.ORBITAL_V13.enterMarsTerraforming(sim, { setBanner, syncHud: syncHudDom });
+          }
+        },
+        launchGalaxyBoss: () => {
+          if (sim && window.ORBITAL_V13) {
+            appState = STATE.PLAYING;
+            pauseOverlay.classList.add('hidden');
+            window.ORBITAL_V13.enterGalaxyBoss(sim, { setBanner, syncHud: syncHudDom });
+          }
         }
       });
     }
 
-    function startMission(modeOverride = null) {
+    let adminUi = null;
+    let wasPlayingBeforeAdmin = false;
+    if (window.ORBITAL_V13_ADMIN) {
+      adminUi = window.ORBITAL_V13_ADMIN.createAdminController({
+        getSim: () => sim,
+        syncHud: syncHudDom,
+        refreshHangarIfOpen: () => { if (v12Ui) v12Ui.refreshIfOpen(); },
+        onBanner: (msg, type, dur) => { if (sim) setBanner(sim, msg, type, dur); },
+        playSuccess: () => audio.playEarthChime(),
+        playBuzz: () => audio.playPenaltyBuzz(),
+        onPauseIfPlaying: () => {
+          wasPlayingBeforeAdmin = (appState === STATE.PLAYING);
+          if (wasPlayingBeforeAdmin) {
+            appState = STATE.PAUSED;
+            audio.setThruster(0);
+            audio.stopSiren();
+          }
+        },
+        onResumeIfWasPlaying: () => {
+          if (wasPlayingBeforeAdmin && sim) {
+            appState = STATE.PLAYING;
+            wasPlayingBeforeAdmin = false;
+          }
+        },
+        onLaunchEditedPlay: () => {
+          if (!sim) sim = createInitialSim(selectedGameMode);
+          appState = STATE.PLAYING;
+          wasPlayingBeforeAdmin = false;
+          startOverlay.classList.add('hidden');
+          tutorialOverlay.classList.add('hidden');
+          pauseOverlay.classList.add('hidden');
+          gameOverOverlay.classList.add('hidden');
+          victoryOverlay.classList.add('hidden');
+          syncHudDom();
+        },
+        onRefreshStartMenu: updateMenuRecords,
+        onUniverseChanged: () => { if (sim) syncCustomOrbitalPlanets(sim); },
+        jumpToChart: (sysId, bodyId) => {
+          if (sim && v12Ui) {
+            sim.blueprintUnlocked = true;
+            if (sim.upgrades) sim.upgrades.blueprint = true;
+            appState = STATE.PAUSED;
+            startOverlay.classList.add('hidden');
+            v12Ui.jumpToChart(sysId, bodyId);
+          }
+        },
+        openBodyDiorama: (body) => {
+          if (v12Ui && v12Ui.openBodyDiorama) v12Ui.openBodyDiorama(body);
+        },
+        spawnScrapRain: () => {
+          if (!sim) return;
+          for (let i = 0; i < 28; i++) {
+            const a = (i / 28) * Math.PI * 2 + Math.random() * 0.3;
+            const d = 90 + Math.random() * 260;
+            sim.debris.push({
+              x: clamp(sim.player.x + Math.cos(a) * d, 120, WORLD_W - 120),
+              y: clamp(sim.player.y + Math.sin(a) * d, 120, 1850),
+              vx: (Math.random() - 0.5) * 90,
+              vy: 40 + Math.random() * 80,
+              r: i % 3 === 0 ? 11 : 9,
+              rot: Math.random() * 6,
+              vRot: (Math.random() - 0.5) * 3,
+              kind: i % 3 === 0 ? 'FUEL_CELL' : 'SCRAP',
+              fuelValue: i % 3 === 0 ? 16 : 10,
+              beingPulled: false,
+              pulledBy: null
+            });
+          }
+          spawnParticles(sim, sim.player.x, sim.player.y, 0, 0, '#10e890', 28, 4, 0.7);
+          addPopup(sim, sim.player.x, sim.player.y - 45, '🌧️ LLUVIA MASIVA DE CHATARRA!', '#10e890');
+        },
+        spawnGiantTrojan: () => {
+          if (!sim) return;
+          spawnAsteroid(sim, true, true);
+        },
+        destroyXenoSolNow: () => {
+          if (!sim) return;
+          sim.trojansEradicated = true;
+          sim.solarRaiders = [];
+          sim.asteroids = sim.asteroids.filter(a => !a.isTrojan);
+          if (window.ORBITAL_V12) {
+            for (const ab of window.ORBITAL_V12.ALIEN_BODIES) {
+              if (!sim.planetCatalog[ab.id]) sim.planetCatalog[ab.id] = { researched: true, conquered: true };
+              sim.planetCatalog[ab.id].researched = true;
+              sim.planetCatalog[ab.id].conquered = true;
+            }
+          }
+          sim.flashColor = '#fde047';
+          sim.flashAlpha = 0.65;
+          sim.shake = 22;
+          audio.playMassDriverBoom();
+          setBanner(sim, '☀️ ¡XENO-SOL DESTRUIDO POR ADMIN! GALAXIA XENO DESBLOQUEADA', 'normal', 5);
+          if (v12Ui) v12Ui.refreshIfOpen();
+        }
+      });
+    }
+
+    function applySavedCampaignToSim(s, saved) {
+      if (!s || !saved) return;
+      if (saved.gameMode) s.gameMode = saved.gameMode;
+      s.score = saved.score || 0;
+      s.cash = saved.cash || 0;
+      s.fuel = Math.max(55, saved.fuel || 100);
+      s.hull = Math.max(55, saved.hull || 100);
+      s.tier = saved.tier || 1;
+      s.tierProgress = saved.tierProgress || 0;
+      s.tierQuota = saved.tierQuota || 3;
+      s.scrapCargo = saved.scrapCargo || 0;
+      s.trojansVaporized = saved.trojansVaporized || 0;
+      s.asteroidsHandled = saved.asteroidsHandled || 0;
+      s.autoHarvest = Boolean(saved.autoHarvest);
+      s.blueprintUnlocked = Boolean(saved.blueprintUnlocked);
+      s.trojansEradicated = Boolean(saved.trojansEradicated);
+      s.xenoGalaxyDestroyed = Boolean(saved.xenoGalaxyDestroyed);
+      s.adminInfiniteMecha = Boolean(saved.adminInfiniteMecha);
+      if (s.adminInfiniteMecha && s.abilities && s.abilities.mecha) {
+        s.abilities.mecha.active = 99;
+        s.abilities.mecha.cd = 0;
+      }
+      if (saved.upgrades) s.upgrades = { ...s.upgrades, ...saved.upgrades };
+      if (saved.planetCatalog) {
+        for (const k of Object.keys(saved.planetCatalog)) {
+          s.planetCatalog[k] = { ...(s.planetCatalog[k] || {}), ...saved.planetCatalog[k] };
+        }
+      }
+      if (saved.marsTerraform && s.marsTerraform) {
+        s.marsTerraform.percent = saved.marsTerraform.percent || 0;
+        s.marsTerraform.completed = Boolean(saved.marsTerraform.completed);
+        s.marsTerraform.bases = { ...s.marsTerraform.bases, ...(saved.marsTerraform.bases || {}) };
+        for (const pl of s.planets) {
+          if (pl.id === 'mars') pl.terraform01 = s.marsTerraform.percent / 100;
+        }
+      }
+      if (s.trojansEradicated) {
+        s.asteroids = s.asteroids.filter(a => !a.isTrojan);
+      }
+    }
+
+    function startMission(modeOverride = null, savedCampaign = null) {
       if (modeOverride) selectedGameMode = modeOverride;
       audio.unlock();
       audio.stopSiren();
@@ -7602,6 +8543,9 @@
       elVignette.classList.remove('active');
       zoomHud.classList.add('hidden');
       sim = createInitialSim(selectedGameMode);
+      if (savedCampaign) {
+        applySavedCampaignToSim(sim, savedCampaign);
+      }
       appState = STATE.PLAYING;
       startOverlay.classList.add('hidden');
       tutorialOverlay.classList.add('hidden');
@@ -7614,6 +8558,10 @@
       if (dio) dio.classList.add('hidden');
       if (selectedGameMode === 'SANDBOX') {
         setBanner(sim, '⚡ MODO SANDBOX ACTIVO — ¡TODAS LAS MEJORAS Y PLANOS GRATIS!', 'normal', 4.0);
+      } else if (savedCampaign) {
+        setBanner(sim, `▶ PARTIDA REANUDADA • TIER ${sim.tier} • MARTE ${sim.marsTerraform.percent}%`, 'normal', 4.5);
+      } else {
+        saveCampaignState();
       }
       syncHudDom();
     }
@@ -7646,6 +8594,7 @@
 
     function pauseMission() {
       if (appState !== STATE.PLAYING) return;
+      saveCampaignState();
       appState = STATE.PAUSED;
       audio.setThruster(0);
       audio.setGravityHum(0);
@@ -7661,7 +8610,45 @@
     }
 
     // Button listeners
+    const btnContinueAdmin = document.getElementById('btnContinueAdminSave');
+    if (btnContinueAdmin) {
+      btnContinueAdmin.addEventListener('click', () => {
+        const admSaved = window.ORBITAL_V13_ADMIN ? window.ORBITAL_V13_ADMIN.readAdminSave() : null;
+        if (admSaved) {
+          selectedGameMode = admSaved.gameMode || 'FIDELITY';
+          audio.unlock();
+          startMission(selectedGameMode, admSaved);
+        }
+      });
+    }
+
+    document.getElementById('btnOpenAdminHud')?.addEventListener('click', () => {
+      audio.unlock();
+      if (adminUi) adminUi.openAdminEntry();
+    });
+    document.getElementById('btnOpenAdminMenu')?.addEventListener('click', () => {
+      audio.unlock();
+      if (adminUi) adminUi.openAdminEntry();
+    });
+
+    const btnContinue = document.getElementById('btnContinueCampaign');
+    if (btnContinue) {
+      btnContinue.addEventListener('click', () => {
+        const saved = readCampaignSave();
+        if (saved) {
+          selectedGameMode = 'FIDELITY';
+          audio.unlock();
+          startMission('FIDELITY', saved);
+        }
+      });
+    }
+
     document.getElementById('btnLaunch').addEventListener('click', () => {
+      const existing = readCampaignSave();
+      if (existing && !window.confirm('¿Iniciar una NUEVA partida Fidelidad? Esto reemplazará tu progreso guardado actual.')) {
+        return;
+      }
+      clearCampaignSave();
       selectedGameMode = 'FIDELITY';
       audio.unlock();
       if (loadNumber(STORAGE_KEYS.SEEN_TUTORIAL, 0) === 0) {
@@ -7679,6 +8666,35 @@
         selectedGameMode = 'SANDBOX';
         audio.unlock();
         startMission('SANDBOX');
+      });
+    }
+
+    // Mars Terraforming Construction Panel Buttons
+    const bindMarsBtn = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => {
+        audio.unlock();
+        if (sim && window.ORBITAL_V13) {
+          window.ORBITAL_V13.deliverMarsScrap(sim, key, {
+            setBanner,
+            syncHud: syncHudDom,
+            onAutoSave: saveCampaignState,
+            playSuccess: () => audio.playEarthChime(),
+            playVictory: () => audio.playDominicanVictoryFanfare(),
+            playBuzz: () => audio.playPenaltyBuzz()
+          });
+        }
+      });
+    };
+    bindMarsBtn('btnMarsDomes', 'domes');
+    bindMarsBtn('btnMarsAtmo', 'atmo');
+    bindMarsBtn('btnMarsThermal', 'thermal');
+    bindMarsBtn('btnMarsHydro', 'hydro');
+    const btnMarsExit = document.getElementById('btnMarsExit');
+    if (btnMarsExit) {
+      btnMarsExit.addEventListener('click', () => {
+        audio.unlock();
+        exitMarsToOrbit(sim);
       });
     }
 
@@ -7763,6 +8779,7 @@
 
     // Android Lifecycle & Back Bridge
     window.__onAndroidPause = () => {
+      saveCampaignState();
       if (appState === STATE.PLAYING) pauseMission();
       audio.setThruster(0);
       audio.setGravityHum(0);
@@ -7773,6 +8790,13 @@
     };
     window.__onAndroidBack = () => {
       if (v12Ui && v12Ui.handleBack()) {
+        return true;
+      }
+      if (adminUi && adminUi.handleBack()) {
+        return true;
+      }
+      if (sim && sim.worldPhase === 'MARS_SURFACE') {
+        exitMarsToOrbit(sim);
         return true;
       }
       if (!tutorialOverlay.classList.contains('hidden')) {

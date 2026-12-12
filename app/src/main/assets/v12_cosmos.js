@@ -109,6 +109,33 @@
       ]
     },
     {
+      id: 'moon',
+      system: 'SOLAR',
+      isMoon: true,
+      parentId: 'earth',
+      name: 'LA LUNA',
+      type: 'Satélite Natural Terrestre',
+      orbitR: 32,
+      mapOrbit: 26,
+      r: 7,
+      gameR: 28,
+      angle: -0.65,
+      speed: 1.9,
+      tex: 'MOON',
+      color1: '#f1f5f9',
+      color2: '#64748b',
+      gravityLabel: '0.16 G',
+      tempLabel: '-130° / 120°C',
+      researchCost: 120,
+      lore: 'Nuestro satélite natural nacido del impacto de Theia. Estabiliza la inclinación de la Tierra, genera las mareas oceánicas y vigila nuestra órbita.',
+      eras: [
+        { label: '-4.49 Ga • Disco de Escombros Theia', color: '#fb923c', desc: 'Un anillo incandescente de roca vaporizada orbita la Tierra joven y comienza a fusionarse.' },
+        { label: '-4.40 Ga • Océano de Magma Lunar', color: '#f97316', desc: 'Esfera de lava brillante que se enfría y queda acoplada mirando siempre hacia la Tierra.' },
+        { label: '-3.80 Ga • Mares Basálticos y Tycho', color: '#94a3b8', desc: 'Impactos colosales llenan sus cuencas de basalto oscuro y tallan cráteres con rayos brillantes.' },
+        { label: 'Presente • Guardián de Mareas', color: '#e2e8f0', desc: 'Faro plateado que impulsa los océanos terrestres y acompaña a la Estación Dyson.' }
+      ]
+    },
+    {
       id: 'mars',
       system: 'SOLAR',
       name: 'MARTE',
@@ -472,11 +499,234 @@
     }
   ];
 
+  const ADMIN_UNIVERSE_KEY = 'orbital_interceptor_admin_universe_v130';
+
+  const BIOME_DEFS = [
+    { key: 'CUSTOM_ROCKY',    label: 'Rocoso / Cráteres',   tex: 'CUSTOM_ROCKY' },
+    { key: 'CUSTOM_VOLCANIC', label: 'Volcánico / Magma',   tex: 'CUSTOM_VOLCANIC' },
+    { key: 'CUSTOM_OCEANIC',  label: 'Oceánico',            tex: 'CUSTOM_OCEANIC' },
+    { key: 'CUSTOM_GAS',      label: 'Gigante Gaseoso',     tex: 'CUSTOM_GAS' },
+    { key: 'CUSTOM_ICE',      label: 'Helado',              tex: 'CUSTOM_ICE' },
+    { key: 'CUSTOM_CRYSTAL',  label: 'Cristalino',          tex: 'CUSTOM_CRYSTAL' },
+    { key: 'CUSTOM_ALIEN',    label: 'Alienígena',          tex: 'CUSTOM_ALIEN' }
+  ];
+
+  function loadCustomUniverse() {
+    try {
+      const raw = localStorage.getItem(ADMIN_UNIVERSE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          return {
+            systems: Array.isArray(p.systems) ? p.systems : [],
+            planets: Array.isArray(p.planets) ? p.planets : [],
+            customHistories: (p.customHistories && typeof p.customHistories === 'object') ? p.customHistories : {}
+          };
+        }
+      }
+    } catch (_) {}
+    return { systems: [], planets: [], customHistories: {} };
+  }
+
+  function saveCustomUniverse(uni) {
+    try {
+      localStorage.setItem(ADMIN_UNIVERSE_KEY, JSON.stringify({
+        v: 130,
+        systems: Array.isArray(uni.systems) ? uni.systems : [],
+        planets: Array.isArray(uni.planets) ? uni.planets : [],
+        customHistories: uni.customHistories || {}
+      }));
+    } catch (_) {}
+  }
+
+  function getCustomSystems() {
+    return loadCustomUniverse().systems;
+  }
+
+  function getCustomPlanets() {
+    return loadCustomUniverse().planets;
+  }
+
+  function getAllSystems() {
+    const base = [
+      { id: 'SOLAR', name: 'SISTEMA SOLAR', isCustom: false },
+      { id: 'ALIEN', name: 'SISTEMA XENO-PRIME', isCustom: false }
+    ];
+    for (const sys of getCustomSystems()) {
+      base.push({ ...sys, isCustom: true });
+    }
+    return base;
+  }
+
+  function buildCustomStarBody(sys) {
+    return {
+      id: 'star_' + sys.id,
+      system: sys.id,
+      isStar: true,
+      isCustom: true,
+      name: sys.starName || ('ESTRELLA ' + sys.name),
+      type: 'Estrella Central Custom',
+      orbitR: 0,
+      mapOrbit: 0,
+      r: 34,
+      gameR: 120,
+      angle: 0,
+      speed: 0,
+      tex: 'CUSTOM_STAR',
+      color1: sys.starColor1 || '#fde047',
+      color2: sys.starColor2 || '#f97316',
+      atmoColor: sys.starColor1 || '#fb923c',
+      gravityLabel: '32.0 G',
+      tempLabel: '6,400 K',
+      researchCost: 0,
+      lore: `Estrella central del sistema personalizado ${sys.name}.`,
+      eras: [
+        { label: '-4.0 Ga • Ignición Estelar', color: sys.starColor1 || '#fde047', desc: 'Nacimiento luminoso de la estrella central del sistema custom.', fxType: 'SUPERNOVA' },
+        { label: 'Presente • Secuencia Estable', color: sys.starColor2 || '#f97316', desc: 'Mantiene en órbita a todos los mundos creados en este sistema.', fxType: 'MAGMA' }
+      ]
+    };
+  }
+
+  function getBodiesForSystem(systemId) {
+    const customPl = getCustomPlanets().filter(p => p.system === systemId);
+    if (systemId === 'SOLAR') return SOLAR_BODIES.concat(customPl);
+    if (systemId === 'ALIEN') return ALIEN_BODIES.concat(customPl);
+    const sys = getCustomSystems().find(s => s.id === systemId);
+    if (!sys) return SOLAR_BODIES.slice();
+    return [buildCustomStarBody(sys)].concat(customPl);
+  }
+
+  function getAllBodies() {
+    const uni = loadCustomUniverse();
+    const stars = uni.systems.map(buildCustomStarBody);
+    return SOLAR_BODIES.concat(ALIEN_BODIES, stars, uni.planets);
+  }
+
+  function addCustomSystem(sysInput) {
+    const uni = loadCustomUniverse();
+    const id = sysInput.id || ('sys_' + Date.now().toString(36));
+    const obj = {
+      id,
+      name: String(sysInput.name || 'NUEVO SISTEMA').toUpperCase(),
+      starName: String(sysInput.starName || ('SOL DE ' + (sysInput.name || 'CUSTOM'))).toUpperCase(),
+      starColor1: sysInput.starColor1 || '#38bdf8',
+      starColor2: sysInput.starColor2 || '#7e22ce',
+      isCustom: true
+    };
+    const idx = uni.systems.findIndex(s => s.id === id);
+    if (idx >= 0) uni.systems[idx] = obj; else uni.systems.push(obj);
+    saveCustomUniverse(uni);
+    return obj;
+  }
+
+  function deleteCustomSystem(systemId) {
+    const uni = loadCustomUniverse();
+    uni.systems = uni.systems.filter(s => s.id !== systemId);
+    uni.planets = uni.planets.filter(p => p.system !== systemId);
+    saveCustomUniverse(uni);
+  }
+
+  function addCustomPlanet(plInput) {
+    const uni = loadCustomUniverse();
+    const id = plInput.id || ('cpl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5));
+    const rad = Math.max(8, Math.min(44, Number(plInput.r) || 18));
+    const orbitR = Math.max(150, Math.min(1250, Number(plInput.orbitR) || 540));
+    const mapOrbit = Math.round(45 + ((orbitR - 150) / 1100) * 235);
+    const moonCount = Math.max(0, Math.min(3, parseInt(plInput.moonCount || 0, 10) || 0));
+    const biome = BIOME_DEFS.find(b => b.key === plInput.biomeKey) || BIOME_DEFS[0];
+    const obj = {
+      id,
+      isCustom: true,
+      system: plInput.system || 'SOLAR',
+      name: String(plInput.name || 'MUNDO CUSTOM').toUpperCase(),
+      type: `${biome.label} • Custom`,
+      biomeKey: biome.key,
+      tex: biome.tex,
+      orbitR,
+      mapOrbit,
+      r: rad,
+      gameR: Math.round(rad * 1.45),
+      angle: typeof plInput.angle === 'number' ? plInput.angle : (Math.random() * Math.PI * 2),
+      speed: Number.isFinite(Number(plInput.speed)) ? Number(plInput.speed) : 0.28,
+      color1: plInput.color1 || '#38bdf8',
+      color2: plInput.color2 || '#1e3a8a',
+      atmoColor: plInput.atmoColor || '#7dd3fc',
+      ring: Boolean(plInput.ring),
+      moonCount,
+      gravityLabel: String(plInput.gravityLabel || '1.05 G'),
+      tempLabel: String(plInput.tempLabel || '24 °C'),
+      researchCost: 0,
+      lore: String(plInput.lore || 'Planeta creado desde la Consola Admin con órbita y bioma personalizados.'),
+      eras: Array.isArray(plInput.eras) && plInput.eras.length ? plInput.eras : [
+        { label: '-3.5 Ga • Formación Protoplanetaria', color: plInput.color1 || '#38bdf8', desc: 'Acreción inicial de rocas, magma e impactos cósmicos.', fxType: biome.key === 'CUSTOM_VOLCANIC' ? 'MAGMA' : 'IMPACTS' },
+        { label: '-1.2 Ga • Evolución del Bioma', color: plInput.atmoColor || '#10e890', desc: 'Estabilización de atmósfera, océanos o estructuras cristalinas.', fxType: biome.key === 'CUSTOM_OCEANIC' ? 'OCEANS' : 'CIVILIZATION' },
+        { label: 'Presente • Colonia Orbital', color: plInput.color1 || '#fde047', desc: 'Integrado al Plano Estelar y protegido bajo la bandera de la flota.', fxType: 'DOMINICAN_FLAG' }
+      ]
+    };
+    const idx = uni.planets.findIndex(p => p.id === id);
+    if (idx >= 0) uni.planets[idx] = obj; else uni.planets.push(obj);
+    saveCustomUniverse(uni);
+    return obj;
+  }
+
+  function deleteCustomPlanet(planetId) {
+    const uni = loadCustomUniverse();
+    uni.planets = uni.planets.filter(p => p.id !== planetId);
+    delete uni.customHistories[planetId];
+    saveCustomUniverse(uni);
+  }
+
+  function setCustomHistory(bodyId, eras) {
+    const uni = loadCustomUniverse();
+    if (!eras || !eras.length) {
+      delete uni.customHistories[bodyId];
+    } else {
+      uni.customHistories[bodyId] = eras.map(e => ({
+        label: String(e.label || 'Era Custom'),
+        color: e.color || '#38bdf8',
+        desc: String(e.desc || ''),
+        fxType: e.fxType || 'CIVILIZATION'
+      }));
+    }
+    saveCustomUniverse(uni);
+  }
+
+  function exportUniverseJson() {
+    return JSON.stringify(loadCustomUniverse(), null, 2);
+  }
+
+  function importUniverseJson(rawText) {
+    const parsed = JSON.parse(rawText);
+    if (!parsed || typeof parsed !== 'object') throw new Error('JSON inválido');
+    const uni = loadCustomUniverse();
+    if (Array.isArray(parsed.systems)) {
+      for (const s of parsed.systems) {
+        if (s && s.id && s.name) {
+          const idx = uni.systems.findIndex(x => x.id === s.id);
+          if (idx >= 0) uni.systems[idx] = s; else uni.systems.push(s);
+        }
+      }
+    }
+    if (Array.isArray(parsed.planets)) {
+      for (const p of parsed.planets) {
+        if (p && p.id && p.name) {
+          const idx = uni.planets.findIndex(x => x.id === p.id);
+          if (idx >= 0) uni.planets[idx] = p; else uni.planets.push(p);
+        }
+      }
+    }
+    if (parsed.customHistories && typeof parsed.customHistories === 'object') {
+      uni.customHistories = { ...uni.customHistories, ...parsed.customHistories };
+    }
+    saveCustomUniverse(uni);
+    return uni;
+  }
+
   function createPlanetCatalogState(freeMode) {
     const map = {};
-    for (const b of SOLAR_BODIES.concat(ALIEN_BODIES)) {
+    for (const b of getAllBodies()) {
       map[b.id] = {
-        researched: freeMode || b.isEarth || b.researchCost === 0,
+        researched: freeMode || b.isEarth || b.isCustom || b.researchCost === 0,
         conquered: false
       };
     }
@@ -484,11 +734,14 @@
   }
 
   // Unified Procedural Planet Texture Renderer (used in live Orbit, Star Chart & Timelines!)
-  function drawTexturedPlanet(ctx, body, x, y, r, time, optShadow = true) {
+  function drawTexturedPlanet(ctx, body, x, y, r, time, optShadow = true, extraOpts = null) {
     ctx.save();
     ctx.translate(x, y);
 
     const tex = body.tex || 'ROCK';
+    const tf = extraOpts && typeof extraOpts.terraform01 === 'number'
+      ? Math.max(0, Math.min(1, extraOpts.terraform01))
+      : Math.max(0, Math.min(1, body.terraform01 || 0));
 
     // Back half of rings (Saturn, Uranus, Cristalis, Xeno-Core)
     if (body.ring) {
@@ -584,10 +837,42 @@
       ctx.ellipse(-r * 0.15 - rotShift * 0.6, -r * 0.35, r * 0.55, r * 0.11, -0.1, 0, Math.PI * 2);
       ctx.ellipse(r * 0.18 + rotShift * 0.5, r * 0.28, r * 0.48, r * 0.1, 0.12, 0, Math.PI * 2);
       ctx.fill();
+    } else if (tex === 'MOON') {
+      const g = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.08, 0, 0, r);
+      g.addColorStop(0, '#f8fafc');
+      g.addColorStop(0.55, '#cbd5e1');
+      g.addColorStop(1, '#475569');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      // Dark lunar maria (basalt plains)
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.25, -r * 0.15, r * 0.36, r * 0.26, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.22, -r * 0.22, r * 0.26, r * 0.22, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.08, r * 0.28, r * 0.3, r * 0.18, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      // Craters + bright Tycho ejecta star
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.38)';
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+      ctx.lineWidth = Math.max(0.7, r * 0.045);
+      for (const [cx, cy, cr] of [[-0.35, 0.25, 0.15], [0.34, 0.12, 0.17], [0.02, -0.45, 0.12], [-0.12, 0.48, 0.14]]) {
+        ctx.beginPath();
+        ctx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = Math.max(0.6, r * 0.03);
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + 0.4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.12, r * 0.48);
+        ctx.lineTo(-r * 0.12 + Math.cos(a) * r * 0.35, r * 0.48 + Math.sin(a) * r * 0.35);
+        ctx.stroke();
+      }
     } else if (tex === 'MARS') {
       const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-      g.addColorStop(0, '#fb923c');
-      g.addColorStop(0.55, '#c2410c');
+      g.addColorStop(0, tf > 0.65 ? '#fdba74' : '#fb923c');
+      g.addColorStop(0.55, tf > 0.65 ? '#b45309' : '#c2410c');
       g.addColorStop(1, '#431407');
       ctx.fillStyle = g;
       ctx.fillRect(-r, -r, r * 2, r * 2);
@@ -596,16 +881,59 @@
       ctx.beginPath();
       ctx.ellipse(-r * 0.2, r * 0.18, r * 0.42, r * 0.18, -0.25, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(69, 10, 10, 0.68)';
-      ctx.lineWidth = Math.max(1.2, r * 0.09);
+      ctx.strokeStyle = tf > 0.25 ? '#0284c7' : 'rgba(69, 10, 10, 0.68)';
+      ctx.lineWidth = Math.max(1.2, r * (tf > 0.25 ? 0.12 : 0.09));
       ctx.beginPath();
       ctx.moveTo(-r * 0.45, -r * 0.04);
       ctx.quadraticCurveTo(0, r * 0.12, r * 0.48, -r * 0.08);
       ctx.stroke();
-      // Polar ice caps
+
+      // Progressive Mars Terraforming overlays (0 -> 100%)
+      if (tf > 0.05) {
+        const rotShift = Math.sin(time * 0.24) * r * 0.22;
+        if (tf > 0.22) {
+          // Growing northern & southern liquid oceans
+          const seaAlpha = Math.min(0.95, (tf - 0.2) / 0.55);
+          ctx.fillStyle = `rgba(14, 165, 233, ${seaAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(rotShift * 0.6, -r * 0.48, r * (0.35 + tf * 0.45), r * (0.18 + tf * 0.22), 0.1, 0, Math.PI * 2);
+          ctx.ellipse(-r * 0.24 + rotShift * 0.5, r * 0.28, r * (0.25 + tf * 0.35), r * (0.14 + tf * 0.18), -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (tf > 0.52) {
+          // Spreading lush emerald forests & vegetation!
+          const greenAlpha = Math.min(0.92, (tf - 0.5) / 0.42);
+          ctx.fillStyle = `rgba(34, 197, 94, ${greenAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.32 + rotShift * 0.7, -r * 0.05, r * 0.34 * greenAlpha, r * 0.22 * greenAlpha, 0.25, 0, Math.PI * 2);
+          ctx.ellipse(r * 0.28 + rotShift * 0.6, r * 0.18, r * 0.32 * greenAlpha, r * 0.25 * greenAlpha, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Illuminated human domes / colony lights along Mars terminator
+        const domeCount = Math.min(5, Math.ceil(tf * 5));
+        ctx.fillStyle = '#fde047';
+        for (let di = 0; di < domeCount; di++) {
+          const da = -0.7 + di * 0.38;
+          ctx.beginPath();
+          ctx.arc(Math.cos(da) * r * 0.42 + rotShift * 0.3, Math.sin(da) * r * 0.35, Math.max(1.1, r * 0.06), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (tf > 0.75) {
+          // Swirling white oxygen/water clouds
+          const cloudA = Math.min(0.48, (tf - 0.75) * 1.9);
+          ctx.fillStyle = `rgba(255, 255, 255, ${cloudA})`;
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.1 - rotShift * 0.7, -r * 0.32, r * 0.55, r * 0.1, -0.08, 0, Math.PI * 2);
+          ctx.ellipse(r * 0.16 + rotShift * 0.6, r * 0.24, r * 0.46, r * 0.09, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Polar ice caps (shrink slightly as melted into oceans, stay present)
       ctx.fillStyle = '#f8fafc';
-      ctx.beginPath(); ctx.ellipse(0, -r * 0.9, r * 0.38, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0, r * 0.92, r * 0.3, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+      const capScale = Math.max(0.58, 1 - tf * 0.35);
+      ctx.beginPath(); ctx.ellipse(0, -r * 0.9, r * 0.38 * capScale, r * 0.12 * capScale, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, r * 0.92, r * 0.3 * capScale, r * 0.1 * capScale, 0, 0, Math.PI * 2); ctx.fill();
     } else if (tex === 'JUPITER') {
       const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
       g.addColorStop(0, '#ffedd5');
@@ -735,6 +1063,104 @@
       ctx.stroke();
       ctx.fillStyle = '#fde047';
       ctx.beginPath(); ctx.arc(Math.cos(time * 0.9) * r * 0.28, 0, r * 0.16, 0, Math.PI * 2); ctx.fill();
+    } else if (tex === 'CUSTOM_STAR') {
+      const sg = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
+      sg.addColorStop(0, '#ffffff');
+      sg.addColorStop(0.45, body.color1 || '#fde047');
+      sg.addColorStop(1, body.color2 || '#f97316');
+      ctx.fillStyle = sg;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      for (let i = 0; i < 10; i++) {
+        const a = i * 1.7 + time * 0.6;
+        const d = r * (0.22 + (i % 3) * 0.2);
+        ctx.fillStyle = 'rgba(255,255,255,0.26)';
+        ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.16, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (tex === 'CUSTOM_ROCKY') {
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+      g.addColorStop(0, body.color1 || '#cbd5e1');
+      g.addColorStop(0.6, body.color2 || '#475569');
+      g.addColorStop(1, '#0f172a');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.fillStyle = 'rgba(15,23,42,0.42)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = Math.max(0.8, r * 0.05);
+      for (const [cx0, cy0, cr0] of [[-0.32, -0.18, 0.2], [0.28, 0.22, 0.24], [-0.08, 0.42, 0.15]]) {
+        ctx.beginPath(); ctx.arc(cx0 * r, cy0 * r, cr0 * r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    } else if (tex === 'CUSTOM_VOLCANIC') {
+      const g = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+      g.addColorStop(0, body.color2 || '#450a0a');
+      g.addColorStop(0.75, '#1c1917');
+      g.addColorStop(1, '#09090b');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeStyle = body.color1 || '#fb923c';
+      ctx.lineWidth = Math.max(1.3, r * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.72, -r * 0.25); ctx.lineTo(-r * 0.1, 0.05 * r); ctx.lineTo(r * 0.65, -r * 0.35);
+      ctx.moveTo(-r * 0.1, 0.05 * r); ctx.lineTo(r * 0.3, r * 0.7);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(-r * 0.1, 0.05 * r, r * 0.14, 0, Math.PI * 2); ctx.fill();
+    } else if (tex === 'CUSTOM_OCEANIC') {
+      const g = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
+      g.addColorStop(0, body.color1 || '#38bdf8');
+      g.addColorStop(0.65, body.color2 || '#0369a1');
+      g.addColorStop(1, '#082f49');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      const sh = Math.sin(time * 0.3) * r * 0.2;
+      ctx.beginPath(); ctx.ellipse(-r * 0.1 + sh, -r * 0.28, r * 0.55, r * 0.12, -0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r * 0.15 - sh, r * 0.32, r * 0.45, r * 0.1, 0.12, 0, Math.PI * 2); ctx.fill();
+    } else if (tex === 'CUSTOM_GAS') {
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+      g.addColorStop(0, body.color1 || '#fde68a');
+      g.addColorStop(0.65, body.color2 || '#b45309');
+      g.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      for (let b = -3; b <= 3; b++) {
+        ctx.fillStyle = b % 2 === 0 ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.2)';
+        ctx.fillRect(-r, b * r * 0.26 - r * 0.08, r * 2, r * 0.16);
+      }
+      ctx.fillStyle = body.atmoColor || '#f43f5e';
+      ctx.beginPath(); ctx.ellipse(Math.sin(time * 0.4) * r * 0.28, r * 0.22, r * 0.22, r * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (tex === 'CUSTOM_ICE') {
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+      g.addColorStop(0, '#f8fafc');
+      g.addColorStop(0.5, body.color1 || '#67e8f9');
+      g.addColorStop(1, body.color2 || '#0e7490');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = Math.max(1, r * 0.05);
+      ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.1); ctx.lineTo(r * 0.5, r * 0.2); ctx.moveTo(0, -r * 0.65); ctx.lineTo(-r * 0.2, r * 0.65); ctx.stroke();
+    } else if (tex === 'CUSTOM_CRYSTAL') {
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+      g.addColorStop(0, body.color1 || '#f0abfc');
+      g.addColorStop(0.6, body.color2 || '#6b21a8');
+      g.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath(); ctx.moveTo(-r * 0.4, -r * 0.2); ctx.lineTo(0, -r * 0.78); ctx.lineTo(r * 0.38, -r * 0.1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(56,189,248,0.25)';
+      ctx.beginPath(); ctx.moveTo(-r * 0.3, r * 0.3); ctx.lineTo(r * 0.45, r * 0.08); ctx.lineTo(r * 0.1, r * 0.8); ctx.closePath(); ctx.fill();
+    } else if (tex === 'CUSTOM_ALIEN') {
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+      g.addColorStop(0, body.color1 || '#34d399');
+      g.addColorStop(0.6, body.color2 || '#064e3b');
+      g.addColorStop(1, '#090212');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeStyle = body.atmoColor || '#fde047';
+      ctx.lineWidth = Math.max(1.2, r * 0.08);
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.52, time, time + Math.PI * 1.3); ctx.stroke();
+      ctx.fillStyle = body.atmoColor || '#fde047';
+      ctx.beginPath(); ctx.arc(Math.cos(time * 0.8) * r * 0.25, Math.sin(time * 0.8) * r * 0.25, r * 0.14, 0, Math.PI * 2); ctx.fill();
     } else {
       // ALIEN_CORE (Dreadnought Armor World)
       const g = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
@@ -762,9 +1188,13 @@
 
     ctx.restore(); // end sphere clip
 
-    // Atmospheric rim glow
-    ctx.strokeStyle = body.tex === 'EARTH' ? 'rgba(125, 211, 252, 0.72)' : 'rgba(255, 255, 255, 0.24)';
-    ctx.lineWidth = Math.max(1.2, r * 0.06);
+    // Atmospheric rim glow (Mars blooms into Earth-blue sky when terraformed; custom planets use atmoColor!)
+    ctx.strokeStyle = body.tex === 'EARTH'
+      ? 'rgba(125, 211, 252, 0.72)'
+      : (body.tex === 'MARS' && tf > 0.18
+        ? `rgba(56, 189, 248, ${(0.25 + tf * 0.65).toFixed(2)})`
+        : (body.isCustom && body.atmoColor ? body.atmoColor : 'rgba(255, 255, 255, 0.24)'));
+    ctx.lineWidth = Math.max(1.2, r * (body.tex === 'MARS' && tf > 0.4 ? 0.085 : 0.06));
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -772,6 +1202,20 @@
     // Front half of rings
     if (body.ring) {
       drawPlanetRings(ctx, body, r, true);
+    }
+
+    // Orbiting custom moons (0..3)
+    const moonCount = Number(body.moonCount) || 0;
+    if (moonCount > 0 && !(extraOpts && extraOpts.skipMoons)) {
+      for (let m = 0; m < moonCount; m++) {
+        const mAng = time * (1.1 + m * 0.45) + m * 2.1;
+        const mDist = r * (1.42 + m * 0.34);
+        const mx = Math.cos(mAng) * mDist;
+        const my = Math.sin(mAng) * mDist * 0.55;
+        const mr = Math.max(2, r * 0.17);
+        ctx.fillStyle = m % 2 === 0 ? '#e2e8f0' : (body.atmoColor || '#93c5fd');
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -787,7 +1231,9 @@
       ? ['rgba(254, 243, 199, 0.72)', 'rgba(217, 119, 6, 0.45)', 'rgba(224, 242, 254, 0.58)']
       : (body.tex === 'URANUS'
         ? ['rgba(165, 243, 252, 0.55)']
-        : ['rgba(232, 121, 249, 0.62)', 'rgba(244, 63, 94, 0.45)']);
+        : (body.isCustom
+          ? [body.atmoColor || 'rgba(125,211,252,0.68)', body.color1 || 'rgba(255,255,255,0.45)']
+          : ['rgba(232, 121, 249, 0.62)', 'rgba(244, 63, 94, 0.45)']));
     const mults = body.tex === 'URANUS' ? [1.55] : [1.45, 1.72, 1.98];
     for (let i = 0; i < mults.length; i++) {
       ctx.strokeStyle = ringCols[i % ringCols.length];
@@ -826,14 +1272,150 @@
     ctx.restore();
   }
 
-  // Interactive Planet History Diorama (0.00 -> 1.00 across 4 unique eras per body!)
-  function renderHistoryDiorama(ctx, w, h, body, progress01, time) {
+  const MARS_TERRAFORM_ERA = {
+    label: 'Era Dyson • Marte Terraformado',
+    color: '#10e890',
+    desc: 'Cohetes de carga entregan chatarra espacial para construir cúpulas, torres atmosféricas y reactores que derriten el hielo y cubren Marte de océanos y bosques.'
+  };
+
+  function getBodyEras(body, sim) {
+    if (!body) return [];
+    const uni = loadCustomUniverse();
+    const customList = uni.customHistories && uni.customHistories[body.id];
+    if (Array.isArray(customList) && customList.length > 0) {
+      return customList.slice();
+    }
+    const base = body.eras ? body.eras.slice() : [];
+    if (body.id === 'mars' && sim && sim.marsTerraform && sim.marsTerraform.percent >= 100) {
+      base.push(MARS_TERRAFORM_ERA);
+    }
+    return base;
+  }
+
+  function renderCustomEraFx(ctx, w, h, cx, cy, R, body, fxType, eraP, time, sim) {
+    const tfOpt = body.id === 'mars' && sim && sim.marsTerraform
+      ? { terraform01: (sim.marsTerraform.percent || 0) / 100 }
+      : null;
+
+    switch (fxType) {
+      case 'MAGMA': {
+        drawTexturedPlanet(ctx, body, cx, cy, R, time, true, tfOpt);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - R * 0.7, cy - R * 0.2);
+        ctx.lineTo(cx - R * 0.1, cy + R * 0.1);
+        ctx.lineTo(cx + R * 0.6, cy - R * 0.35);
+        ctx.moveTo(cx - R * 0.1, cy + R * 0.1);
+        ctx.lineTo(cx + R * 0.25, cy + R * 0.7);
+        ctx.stroke();
+        ctx.restore();
+        for (let i = 0; i < 10; i++) {
+          const t = (time * 1.1 + i * 0.18) % 1;
+          const a = i * 0.63 + 0.3;
+          ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f97316';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * R * (0.9 + t * 0.8), cy + Math.sin(a) * R * (0.9 + t * 0.8), 3 * (1 - t), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return true;
+      }
+      case 'IMPACTS': {
+        drawTexturedPlanet(ctx, body, cx, cy, R, time, true, tfOpt);
+        for (let i = 0; i < 6; i++) {
+          const ct = (time * 1.2 + i * 0.21) % 1;
+          const sx = cx - R * 2.2 + ct * R * 1.45;
+          const sy = cy - R * 1.35 + i * 22 + ct * R * 0.9;
+          ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(sx - 18, sy - 10); ctx.lineTo(sx, sy); ctx.stroke();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+          if (ct > 0.88) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(sx, sy, (ct - 0.88) * 140, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        return true;
+      }
+      case 'OCEANS': {
+        drawTexturedPlanet(ctx, body, cx, cy, R, time, true, tfOpt);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.56)';
+        for (let wv = -2; wv <= 2; wv++) {
+          ctx.beginPath();
+          ctx.ellipse(cx + Math.sin(time * 2 + wv) * 14, cy + wv * R * 0.34, R * 1.1, R * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, R * (1.08 + Math.sin(time * 3) * 0.03), 0, Math.PI * 2); ctx.stroke();
+        return true;
+      }
+      case 'CIVILIZATION': {
+        drawTexturedPlanet(ctx, body, cx, cy, R, time, true, tfOpt);
+        for (let i = -2; i <= 2; i++) {
+          const ang = -Math.PI * 0.5 + i * 0.36;
+          const bx = cx + Math.cos(ang) * R * 0.98;
+          const by = cy + Math.sin(ang) * R * 0.98;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(bx - 1.5, by - 9, 3, 6);
+        }
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.6)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.48, R * 0.45, -0.18, 0, Math.PI * 2); ctx.stroke();
+        drawMiniShip(ctx, cx + Math.cos(time * 2.1) * R * 1.48, cy + Math.sin(time * 2.1) * R * 0.45, time * 2.1 + 1.5, 0.85, '#00f0ff');
+        return true;
+      }
+      case 'DOMINICAN_FLAG': {
+        drawTexturedPlanet(ctx, body, cx, cy, R, time, true, tfOpt);
+        const fx = cx - 4, fy = cy - R;
+        const wave = Math.sin(time * 5) * 3;
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(fx, fy + 6); ctx.lineTo(fx, fy - 48); ctx.stroke();
+        ctx.fillStyle = '#002D62'; ctx.fillRect(fx, fy - 48 + wave * 0.2, 22, 13);
+        ctx.fillStyle = '#CE1126'; ctx.fillRect(fx + 24, fy - 48 + wave * 0.4, 22, 13);
+        ctx.fillStyle = '#CE1126'; ctx.fillRect(fx, fy - 33 + wave * 0.2, 22, 13);
+        ctx.fillStyle = '#002D62'; ctx.fillRect(fx + 24, fy - 33 + wave * 0.4, 22, 13);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(fx, fy - 36 + wave * 0.3, 46, 4);
+        ctx.fillRect(fx + 21, fy - 48 + wave * 0.3, 4, 28);
+        return true;
+      }
+      case 'SUPERNOVA': {
+        const pulse = 1 + Math.sin(time * 7) * 0.12 + eraP * 0.35;
+        const glow = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 2.2 * pulse);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.35, body.color1 || '#fde047');
+        glow.addColorStop(0.7, 'rgba(244, 63, 94, 0.45)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(cx, cy, R * 2.2 * pulse, 0, Math.PI * 2); ctx.fill();
+        drawTexturedPlanet(ctx, body, cx, cy, R * 0.85, time, false, tfOpt);
+        const wave = (time * 0.85) % 1;
+        ctx.strokeStyle = `rgba(254, 240, 138, ${1 - wave})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, R * (0.9 + wave * 1.45), 0, Math.PI * 2); ctx.stroke();
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  // Interactive Planet History Diorama (0.00 -> 1.00 across 4 or 5 unique eras per body!)
+  function renderHistoryDiorama(ctx, w, h, body, progress01, time, sim) {
     const p = Math.max(0, Math.min(1, progress01));
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const eraIdx = Math.min(3, Math.floor(p * 3.999));
-    const eraP = Math.max(0, Math.min(1, p * 4 - eraIdx));
-    const era = (body.eras && body.eras[eraIdx]) || { label: 'Presente', color: body.color1, desc: body.lore };
+    const eras = getBodyEras(body, sim);
+    const totalEras = Math.max(1, eras.length);
+    const eraIdx = Math.min(totalEras - 1, Math.floor(p * (totalEras - 0.001)));
+    const eraP = Math.max(0, Math.min(1, p * totalEras - eraIdx));
+    const era = eras[eraIdx] || { label: 'Presente', color: body.color1, desc: body.lore };
     const R = Math.min(w, h) * 0.24;
 
     // Deep cosmos background tinted per body & era
@@ -855,6 +1437,15 @@
       ctx.fillRect((i * 137 + time * 6) % w, (i * 223) % h, 1.5, 1.5);
     }
     ctx.globalAlpha = 1;
+
+    if (era && era.fxType && renderCustomEraFx(ctx, w, h, cx, cy, R, body, era.fxType, eraP, time, sim)) {
+      return era;
+    }
+
+    if (body.isCustom) {
+      drawTexturedPlanet(ctx, body, cx, cy, R, time, true);
+      return era;
+    }
 
     switch (body.id) {
       case 'sun': {
@@ -1056,7 +1647,53 @@
         break;
       }
 
+      case 'moon': {
+        if (eraIdx === 0) {
+          // -4.49 Ga • Disco de Escombros Theia: glowing debris ring around young Earth coalescing!
+          drawDioramaOrb(ctx, cx - R * 0.85, cy, R * 0.62, '#fb923c', '#0284c7', '#082f49');
+          for (let i = 0; i < 28; i++) {
+            const a = (i / 28) * Math.PI * 2 + time * 1.4;
+            const d = R * (1.15 - eraP * 0.25) + (i % 3) * 8;
+            const rx = (cx - R * 0.85) + Math.cos(a) * d * 1.45;
+            const ry = cy + Math.sin(a) * d * 0.48;
+            ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#cbd5e1';
+            ctx.beginPath(); ctx.arc(rx, ry, 2.5 + (i % 2), 0, Math.PI * 2); ctx.fill();
+          }
+          drawDioramaOrb(ctx, cx + R * 1.15, cy - R * 0.1, R * (0.18 + eraP * 0.26), '#fde047', '#fb923c', '#7c2d12');
+        } else if (eraIdx === 1) {
+          // -4.40 Ga • Océano de Magma Lunar: molten orange Moon tidally locked to Earth
+          drawDioramaOrb(ctx, cx - R * 1.35, cy + R * 0.2, R * 0.42, '#7dd3fc', '#0284c7', '#082f49');
+          drawDioramaOrb(ctx, cx + 24, cy, R * 0.88, '#fef08a', '#ea580c', '#450a0a');
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)'; ctx.setLineDash([5, 5]);
+          ctx.beginPath(); ctx.moveTo(cx - R * 0.9, cy + R * 0.1); ctx.lineTo(cx - R * 0.4, cy); ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (eraIdx === 2) {
+          // -3.80 Ga • Mares Basálticos y Tycho: craters carving dark maria + glowing Tycho rays
+          drawTexturedPlanet(ctx, body, cx, cy, R * 0.92, time, true);
+          const imp = (time * 0.95) % 1;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${1 - imp})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(cx - R * 0.12, cy + R * 0.42, R * (0.1 + imp * 0.5), 0, Math.PI * 2); ctx.stroke();
+          if (imp < 0.35) {
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(cx - R * 0.12, cy + R * 0.42, 6, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // Presente • Guardián de Mareas: silvery Moon pulling ocean tidal waves around Earth!
+          drawDioramaOrb(ctx, cx - R * 0.82, cy, R * 0.65, '#38bdf8', '#0284c7', '#082f49');
+          // Tidal ocean bulge ellipse aligned toward the Moon
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.ellipse(cx - R * 0.82, cy, R * 0.84, R * 0.67, 0, 0, Math.PI * 2); ctx.stroke();
+          const orbA = Math.sin(time * 0.9) * 0.22;
+          const mx = cx + R * 1.15;
+          const my = cy + Math.sin(orbA) * R * 0.55;
+          drawTexturedPlanet(ctx, body, mx, my, R * 0.42, time, true);
+        }
+        break;
+      }
+
       case 'mars': {
+        const curTf = sim && sim.marsTerraform ? sim.marsTerraform.percent / 100 : 0;
         if (eraIdx === 0) {
           // -4.1 Ga • Ríos y Lagos Antiguos: blue sky & liquid rivers on Mars!
           drawDioramaOrb(ctx, cx, cy, R, '#fb923c', '#c2410c', '#431407');
@@ -1085,9 +1722,39 @@
           }
           ctx.fillStyle = '#f8fafc';
           ctx.beginPath(); ctx.ellipse(cx, cy - R * 0.88, R * 0.42, R * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (eraIdx === 3) {
+          // Presente • Desierto Oxidado (or live terraforming level!)
+          drawTexturedPlanet(ctx, body, cx, cy, R, time, true, { terraform01: curTf });
         } else {
-          // Presente • Desierto Oxidado
-          drawTexturedPlanet(ctx, body, cx, cy, R, time, true);
+          // Era 5 (Unlocked at 100%): Era Dyson • Marte Terraformado!
+          // Animated cargo rockets dropping scrap -> bases & atmo towers -> blue rivers & emerald forests!
+          const tfShow = Math.max(0.25, eraP);
+          drawTexturedPlanet(ctx, body, cx, cy, R * 1.04, time, true, { terraform01: tfShow });
+
+          // Glowing Habitat Domes perched along the top rim of Mars
+          for (let d = -1; d <= 1; d++) {
+            const dx = cx + d * R * 0.46;
+            const dy = cy - R * 0.82 + Math.abs(d) * 10;
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(dx, dy, 8, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Atmospheric pulse ring
+            const pulse = (time * 1.4 + d * 0.4) % 1;
+            ctx.strokeStyle = `rgba(16, 232, 144, ${1 - pulse})`;
+            ctx.beginPath(); ctx.arc(dx, dy - 6, 4 + pulse * 18, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          // Cargo rockets & constructor ships descending with scrap crates!
+          for (let rIdx = 0; rIdx < 3; rIdx++) {
+            const rt = (time * 0.55 + rIdx * 0.33) % 1;
+            const sx = cx + (rIdx - 1) * R * 0.9;
+            const sy = cy - R * 1.95 + rt * R * 1.05;
+            drawMiniShip(ctx, sx, sy, Math.PI * 0.5, 0.85, '#fbbf24');
+            // Flame thruster above downward rocket
+            ctx.fillStyle = '#00f0ff';
+            ctx.beginPath(); ctx.arc(sx, sy - 12, 3.2, 0, Math.PI * 2); ctx.fill();
+          }
         }
         break;
       }
@@ -1615,7 +2282,23 @@
   global.ORBITAL_V12 = {
     SOLAR_BODIES,
     ALIEN_BODIES,
+    BIOME_DEFS,
+    loadCustomUniverse,
+    saveCustomUniverse,
+    getCustomSystems,
+    getCustomPlanets,
+    getAllSystems,
+    getBodiesForSystem,
+    getAllBodies,
+    addCustomSystem,
+    deleteCustomSystem,
+    addCustomPlanet,
+    deleteCustomPlanet,
+    setCustomHistory,
+    exportUniverseJson,
+    importUniverseJson,
     createPlanetCatalogState,
+    getBodyEras,
     drawTexturedPlanet,
     renderHistoryDiorama,
     renderEarthCrowdScene
