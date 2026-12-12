@@ -572,6 +572,61 @@
       box-shadow: 0 0 42px rgba(255, 42, 75, 0.26);
     }
 
+    .modal-card.victory {
+      border-color: rgba(16, 232, 144, 0.72);
+      box-shadow: 0 0 48px rgba(16, 232, 144, 0.28), 0 0 28px rgba(206, 17, 38, 0.22);
+    }
+
+    /* Cosmic Zoom HUD Pill */
+    #zoomHud {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(6, 12, 28, 0.88);
+      border: 1px solid rgba(192, 132, 252, 0.65);
+      box-shadow: 0 0 26px rgba(192, 132, 252, 0.35);
+      pointer-events: auto;
+    }
+    #zoomHud.hidden { display: none; }
+    #zoomScaleLabel {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f3e8ff;
+    }
+    #btnSkipZoom {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    #btnGrab.plasma-mode {
+      border-color: #d946ef;
+      background: radial-gradient(circle at 35% 25%, rgba(134, 25, 143, 0.92), rgba(28, 10, 48, 0.94));
+      box-shadow: 0 0 20px rgba(217, 70, 239, 0.5);
+    }
+    #btnScan.flag-mode:not(.disabled) {
+      border-color: #ffffff;
+      background: linear-gradient(135deg, rgba(0, 45, 98, 0.92) 48%, rgba(206, 17, 38, 0.92) 52%);
+      color: #ffffff;
+      animation: readyPulse 0.7s infinite alternate;
+    }
+
     .kicker {
       font-size: 11px;
       font-weight: 800;
@@ -771,7 +826,7 @@
     <div class="hud-group">
       <div class="hud-panel gauge-box">
         <div class="gauge-header">
-          <span>Fusion Fuel</span>
+          <span id="fuelTitle">Fusion Fuel</span>
           <span class="gauge-val" id="fuelVal">100%</span>
         </div>
         <div class="bar-track"><div class="bar-fill bar-fuel" id="fuelBar"></div></div>
@@ -779,7 +834,7 @@
 
       <div class="hud-panel gauge-box">
         <div class="gauge-header">
-          <span>Station Hull</span>
+          <span id="hullTitle">Station Hull</span>
           <span class="gauge-val" id="hullVal">100%</span>
         </div>
         <div class="bar-track"><div class="bar-fill bar-integrity" id="hullBar"></div></div>
@@ -807,6 +862,10 @@
 
   <div id="contextPrompt"></div>
   <div id="radarLabel">TACTICAL RADAR</div>
+  <div id="zoomHud" class="hidden">
+    <span id="zoomScaleLabel">EVENT HORIZON COLLAPSE</span>
+    <button id="btnSkipZoom">SKIP &gt;&gt;</button>
+  </div>
 
   <!-- TOUCH CONTROLS -->
   <div id="controlsLayer">
@@ -856,10 +915,10 @@
   <!-- START SCREEN OVERLAY -->
   <div class="overlay" id="startOverlay">
     <div class="modal-card">
-      <div class="kicker">NASA ORBITAL DEFENSE DIVISION • DYSON PROTOCOL</div>
+      <div class="kicker">NASA ORBITAL DEFENSE DIVISION • DYSON PROTOCOL v1.1.0</div>
       <h1>ORBITAL INTERCEPTOR</h1>
       <p class="subtitle">
-        Pilot the orbital Tug-Robot around the Metamorphic Refinery Station. Capture incoming asteroids with your Dyson Claw, X-Ray scan payloads, drop safe resources to Earth, and vaporize Trojan alien ships into the Sun at 0.1c.
+        Defend Earth's orbit, intercept Trojans, or fly beyond the Sun into the <b>Giant Black Hole</b> — survive real-time tidal stretching, cross the Multiverse via a White Hole, and conquer the alien homeworld!
       </p>
       <div class="record-strip">
         <div class="record-item">
@@ -869,6 +928,10 @@
         <div class="record-item">
           <span class="stat-label">Best Tier</span>
           <span class="stat-value amber" id="menuBestTier">TIER 1</span>
+        </div>
+        <div class="record-item">
+          <span class="stat-label">Multiverse</span>
+          <span class="stat-value" style="color: var(--emerald)" id="menuConquest">UNCLAIMED</span>
         </div>
       </div>
       <div class="btn-row">
@@ -965,6 +1028,39 @@
     </div>
   </div>
 
+  <!-- MULTIVERSE VICTORY OVERLAY -->
+  <div class="overlay hidden" id="victoryOverlay">
+    <div class="modal-card victory">
+      <div class="kicker" style="color: var(--emerald);">🇩🇴 MULTIVERSE CONQUEST COMPLETE • v1.1.0</div>
+      <h1>PLANET CLAIMED!</h1>
+      <p class="subtitle">
+        You survived Black Hole spaghettification, crossed the Multiverse through the White Hole meteor shower, crushed the alien fleet, and planted the Dominican Flag across dimensions!
+      </p>
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="t-val" id="vicScore">0</div>
+          <div class="t-lbl">Final Score</div>
+        </div>
+        <div class="stat-tile">
+          <div class="t-val" style="color: var(--amber)" id="vicBest">0</div>
+          <div class="t-lbl">High Score</div>
+        </div>
+        <div class="stat-tile">
+          <div class="t-val" style="color: var(--emerald)" id="vicScrap">0</div>
+          <div class="t-lbl">Multiverse Scrap</div>
+        </div>
+        <div class="stat-tile">
+          <div class="t-val" style="color: var(--crimson)" id="vicEnemies">0</div>
+          <div class="t-lbl">Aliens Defeated</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="cta-btn" id="btnExploreAlien">FREE ROAM PLANET</button>
+        <button class="cta-btn secondary" id="btnVictoryRestart">NEW MISSION</button>
+      </div>
+    </div>
+  </div>
+
   <script>
   (() => {
     'use strict';
@@ -976,7 +1072,8 @@
       HIGH_SCORE: 'orbital_interceptor_highscore_v1',
       BEST_TIER: 'orbital_interceptor_best_tier_v1',
       MUTED: 'orbital_interceptor_muted_v1',
-      SEEN_TUTORIAL: 'orbital_interceptor_seen_tut_v1'
+      SEEN_TUTORIAL: 'orbital_interceptor_seen_tut_v1',
+      CONQUEST: 'orbital_interceptor_conquest_v11'
     };
 
     function loadNumber(key, fallback = 0) {
@@ -998,6 +1095,8 @@
         this.muted = loadNumber(STORAGE_KEYS.MUTED, 0) === 1;
         this.thrusterGain = null;
         this.thrusterFilter = null;
+        this.gravityOsc = null;
+        this.gravityGain = null;
         this.sirenTimer = null;
         this.noiseBuffer = null;
       }
@@ -1009,6 +1108,7 @@
           this.ctx = new AC();
           this._buildNoiseBuffer();
           this._initThruster();
+          this._initGravityHum();
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
@@ -1050,6 +1150,31 @@
         this.thrusterGain = gain;
       }
 
+      _initGravityHum() {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 46;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 140;
+        gain.gain.value = 0.0;
+        osc.connect(lp); lp.connect(gain); gain.connect(this.ctx.destination);
+        osc.start();
+        this.gravityOsc = osc;
+        this.gravityGain = gain;
+      }
+
+      setGravityHum(strain) {
+        if (!this.ctx || !this.gravityGain || !this.gravityOsc) return;
+        const s = clamp(strain / 4.5, 0, 1);
+        const target = this.muted ? 0 : s * 0.18;
+        const now = this.ctx.currentTime;
+        this.gravityGain.gain.setTargetAtTime(target, now, 0.08);
+        this.gravityOsc.frequency.setTargetAtTime(42 + s * 68, now, 0.08);
+      }
+
       setThruster(level) {
         if (!this.ctx || !this.thrusterGain) return;
         const target = this.muted ? 0 : Math.min(0.16, level * 0.16);
@@ -1063,6 +1188,7 @@
         saveValue(STORAGE_KEYS.MUTED, this.muted ? 1 : 0);
         if (this.muted) {
           this.setThruster(0);
+          this.setGravityHum(0);
           this.stopSiren();
         }
         return this.muted;
@@ -1231,6 +1357,80 @@
         hi.connect(hiG); hiG.connect(this.ctx.destination);
         hi.start(now); hi.stop(now + 0.5);
       }
+
+      playBlackHoleWarp() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc2.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 1.8);
+        osc2.frequency.setValueAtTime(220, now);
+        osc2.frequency.exponentialRampToValueAtTime(660, now + 2.4);
+        g.gain.setValueAtTime(0.01, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+        osc.connect(g); osc2.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc2.start(now);
+        osc.stop(now + 2.6); osc2.stop(now + 2.6);
+      }
+
+      playWhiteHoleBurst() {
+        if (this.muted || !this.ctx) return;
+        const notes = [392, 523.25, 783.99, 1046.5];
+        notes.forEach((f, idx) => {
+          const now = this.ctx.currentTime + idx * 0.05;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.4, now + 0.45);
+          g.gain.setValueAtTime(0.11, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.52);
+        });
+      }
+
+      playPlasmaShot(overcharged = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = overcharged ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(overcharged ? 1120 : 860, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.11);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.13);
+      }
+
+      playDominicanVictoryFanfare() {
+        if (this.muted || !this.ctx) return;
+        const melody = [
+          { f: 523.25, t: 0.00, d: 0.18 },
+          { f: 659.25, t: 0.14, d: 0.18 },
+          { f: 783.99, t: 0.28, d: 0.18 },
+          { f: 1046.5, t: 0.44, d: 0.55 },
+          { f: 783.99, t: 0.44, d: 0.55 },
+          { f: 523.25, t: 0.44, d: 0.55 }
+        ];
+        melody.forEach((n) => {
+          const now = this.ctx.currentTime + n.t;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, now);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + n.d);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + n.d + 0.04);
+        });
+      }
     }
 
     const audio = new SoundSynth();
@@ -1241,10 +1441,12 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
+    const elFuelTitle = document.getElementById('fuelTitle');
     const elFuelVal = document.getElementById('fuelVal');
     const elFuelBar = document.getElementById('fuelBar');
-    const elHullVal = document.getElementById('hullVal');
+    const elHullTitle = document.getElementById('hullTitle');
     const elHullBar = document.getElementById('hullBar');
+    const elHullVal = document.getElementById('hullVal');
     const elAlertBanner = document.getElementById('alertBanner');
     const elTierLabel = document.getElementById('tierLabel');
     const elScoreVal = document.getElementById('scoreVal');
@@ -1272,6 +1474,10 @@
     const tutorialOverlay = document.getElementById('tutorialOverlay');
     const pauseOverlay = document.getElementById('pauseOverlay');
     const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    const zoomHud = document.getElementById('zoomHud');
+    const zoomScaleLabel = document.getElementById('zoomScaleLabel');
+    const btnSkipZoom = document.getElementById('btnSkipZoom');
 
     let viewW = window.innerWidth;
     let viewH = window.innerHeight;
@@ -1313,23 +1519,38 @@
     /* =========================================================================
        4. WORLD CONSTANTS & STATE
        ========================================================================= */
-    const WORLD_W = 2800;
-    const WORLD_H = 1760;
+    const WORLD_W = 4200;
+    const WORLD_H = 2200;
 
-    const STATION_POS = { x: 1320, y: 860 };
-    const SUN_POS = { x: 2470, y: 270, r: 150 };
-    const EARTH_POS = { x: 1400, y: 3180, r: 1620 }; // Horizon curves across y ~ 1560
+    const STATION_POS = { x: 1320, y: 1180 };
+    const SUN_POS = { x: 2420, y: 620, r: 145 };
+    const EARTH_POS = { x: 1400, y: 3620, r: 1620 }; // Horizon curves across y ~ 2000
+    const BLACK_HOLE_POS = {
+      x: 3780,
+      y: 400,
+      horizonR: 74,
+      diskR: 310,
+      pullR: 1180,
+      gravK: 14500000
+    };
+
+    const INV_W = 2400;
+    const INV_H = 1800;
+    const INV_GROUND_Y = 1580;
+    const WHITE_HOLE_POS = { x: 1200, y: 185, r: 58 };
 
     const STATE = {
       MENU: 'MENU',
       PLAYING: 'PLAYING',
       PAUSED: 'PAUSED',
-      GAME_OVER: 'GAME_OVER'
+      GAME_OVER: 'GAME_OVER',
+      VICTORY: 'VICTORY'
     };
 
     let appState = STATE.MENU;
     let highScore = loadNumber(STORAGE_KEYS.HIGH_SCORE, 0);
     let bestTier = loadNumber(STORAGE_KEYS.BEST_TIER, 1);
+    let multiverseConquered = loadNumber(STORAGE_KEYS.CONQUEST, 0) === 1;
 
     // Input state
     const input = {
@@ -1339,19 +1560,114 @@
       pointerId: null,
       brake: false,
       harvest: false,
+      fireHold: false,
       keys: {}
     };
+
+    // Real-time Tidal Gravity & Spaghettification Physics (no canned animation)
+    function computeTidalState(wx, wy, bh) {
+      const dx = bh.x - wx;
+      const dy = bh.y - wy;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= bh.pullR || dist < 0.001) {
+        return { active: false, dist, angle: 0, ax: 0, ay: 0, stretch: 1, squeeze: 1, strain: 0 };
+      }
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const clampedD = Math.max(bh.horizonR * 0.72, dist);
+      const gravMag = bh.gravK / (clampedD * clampedD);
+      // Frame-dragging tangential swirl around accretion disk
+      const swirlRatio = clamp(1 - dist / bh.pullR, 0, 1) * 0.44;
+      const tx = -ny;
+      const ty = nx;
+      const ax = (nx + tx * swirlRatio) * gravMag;
+      const ay = (ny + ty * swirlRatio) * gravMag;
+
+      // Differential tidal tensor stretch along radial vector
+      const falloff = clamp(1 - dist / bh.pullR, 0, 1);
+      const strain = clamp(Math.pow(bh.horizonR / clampedD, 1.55) * 3.8 * falloff, 0, 5.2);
+      const stretch = 1 + strain;
+      const squeeze = 1 / Math.sqrt(stretch);
+
+      return {
+        active: true,
+        dist,
+        angle: Math.atan2(dy, dx),
+        ax,
+        ay,
+        stretch,
+        squeeze,
+        strain
+      };
+    }
+
+    function applyTidalDeform(ctx, wx, wy, bh) {
+      const tidal = computeTidalState(wx, wy, bh);
+      if (!tidal.active || tidal.stretch <= 1.01) return false;
+      ctx.rotate(tidal.angle);
+      ctx.scale(tidal.stretch, tidal.squeeze);
+      ctx.rotate(-tidal.angle);
+      return true;
+    }
+
+    // Procedural Cosmic Zoom Catalog (Galaxies, Filaments, Multiverse Bubbles)
+    function buildCosmicData() {
+      const galaxyArms = [];
+      for (let i = 0; i < 420; i++) {
+        const arm = i % 4;
+        const r = Math.pow(Math.random(), 0.72) * 340;
+        const spin = r * 0.017 + arm * (Math.PI / 2) + (Math.random() - 0.5) * 0.55;
+        galaxyArms.push({
+          r,
+          ang: spin,
+          size: 0.9 + Math.random() * 2.4,
+          hue: r < 70 ? '#ffe7a3' : (Math.random() > 0.35 ? '#93c5fd' : '#e0e7ff')
+        });
+      }
+      const clusterNodes = [];
+      for (let i = 0; i < 36; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 70 + Math.random() * 440;
+        clusterNodes.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist * 0.75,
+          r: 2.5 + Math.random() * 5,
+          hue: i % 3 === 0 ? '#c084fc' : (i % 3 === 1 ? '#38bdf8' : '#fde68a')
+        });
+      }
+      const universes = [
+        { x: 0, y: 0, r: 95, c1: '#38bdf8', c2: '#0f172a', label: 'OUR UNIVERSE', isHome: true },
+        { x: 340, y: -180, r: 108, c1: '#f43f5e', c2: '#4c0519', label: 'XENO-PRIME UNIVERSE', isTarget: true }
+      ];
+      const palette = ['#a855f7', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#818cf8'];
+      for (let i = 0; i < 20; i++) {
+        const ang = (i / 20) * Math.PI * 2 + Math.random() * 0.25;
+        const d = 240 + (i % 3) * 185 + Math.random() * 90;
+        const ux = Math.cos(ang) * d;
+        const uy = Math.sin(ang) * d * 0.78;
+        if (Math.hypot(ux - 340, uy + 180) < 160) continue;
+        universes.push({
+          x: ux,
+          y: uy,
+          r: 42 + Math.random() * 48,
+          c1: palette[i % palette.length],
+          c2: '#090d1a',
+          label: `U-${104 + i}`
+        });
+      }
+      return { galaxyArms, clusterNodes, universes };
+    }
 
     // Game Simulation State
     let sim = null;
 
     function createInitialSim() {
       const stars = [];
-      for (let i = 0; i < 240; i++) {
+      for (let i = 0; i < 360; i++) {
         stars.push({
           x: Math.random() * WORLD_W,
           y: Math.random() * WORLD_H,
-          r: 0.6 + Math.random() * 1.9,
+          r: 0.6 + Math.random() * 2.0,
           depth: 0.25 + Math.random() * 0.65,
           twinkle: Math.random() * Math.PI * 2,
           hue: Math.random() > 0.85 ? '#a8ecff' : (Math.random() > 0.9 ? '#ffe6b0' : '#ffffff')
@@ -1360,6 +1676,7 @@
 
       const simObj = {
         time: 0,
+        worldPhase: 'ORBITAL', // ORBITAL | COSMIC_ZOOM | PLANET_INVASION
         score: 0,
         cash: 0,
         fuel: 100,
@@ -1381,6 +1698,11 @@
         bannerType: 'normal',
         bannerOverrideTimer: 0,
 
+        blackHole: { ...BLACK_HOLE_POS, spin: 0 },
+        zoomSeq: { active: false, t: 0, duration: 15.0, entryX: 0, entryY: 0, entryAngle: 0 },
+        cosmicData: buildCosmicData(),
+        invasion: null,
+
         camera: {
           x: STATION_POS.x,
           y: STATION_POS.y,
@@ -1396,7 +1718,8 @@
           radius: 22,
           grabbedId: null,
           clawAnim: 0,
-          harvestHeat: 0
+          harvestHeat: 0,
+          tidalStrain: 0
         },
 
         station: {
@@ -1424,36 +1747,36 @@
         planets: [
           {
             name: 'VULCAN-I',
-            orbitR: 310,
-            r: 26,
+            orbitR: 300,
+            r: 25,
             angle: 0.85,
             speed: 0.52,
-            x: SUN_POS.x + Math.cos(0.85) * 310,
-            y: SUN_POS.y + Math.sin(0.85) * 310,
+            x: SUN_POS.x + Math.cos(0.85) * 300,
+            y: SUN_POS.y + Math.sin(0.85) * 300,
             color1: '#fb923c',
             color2: '#7c2d12',
             ring: false
           },
           {
             name: 'AURELIA',
-            orbitR: 540,
-            r: 36,
+            orbitR: 515,
+            r: 35,
             angle: 2.35,
             speed: -0.34,
-            x: SUN_POS.x + Math.cos(2.35) * 540,
-            y: SUN_POS.y + Math.sin(2.35) * 540,
+            x: SUN_POS.x + Math.cos(2.35) * 515,
+            y: SUN_POS.y + Math.sin(2.35) * 515,
             color1: '#38bdf8',
             color2: '#0f4c81',
             ring: true
           },
           {
             name: 'KRONOS-B',
-            orbitR: 790,
-            r: 42,
+            orbitR: 740,
+            r: 40,
             angle: 3.75,
             speed: 0.22,
-            x: SUN_POS.x + Math.cos(3.75) * 790,
-            y: SUN_POS.y + Math.sin(3.75) * 790,
+            x: SUN_POS.x + Math.cos(3.75) * 740,
+            y: SUN_POS.y + Math.sin(3.75) * 740,
             color1: '#c084fc',
             color2: '#3b1d5e',
             ring: false
@@ -1471,18 +1794,18 @@
         popups: []
       };
 
-      // Populate initial space debris field
-      for (let i = 0; i < 24; i++) {
+      // Populate initial space debris field (including some near Black Hole!)
+      for (let i = 0; i < 32; i++) {
         spawnDebris(simObj);
       }
 
       // Populate friendly NASA satellites across upper and lower orbital bands
-      const satBands = [460, 640, 1170, 1290, 1400];
+      const satBands = [740, 930, 1500, 1640, 1780];
       for (let i = 0; i < satBands.length; i++) {
         const yBand = satBands[i] + (Math.random() - 0.5) * 24;
         simObj.satellites.push({
           id: 'sat_' + i,
-          x: 320 + i * 480,
+          x: 320 + i * 500,
           y: yBand,
           vx: (i % 2 === 0 ? 1 : -1) * (34 + i * 5),
           vy: 0,
@@ -1499,10 +1822,19 @@
     }
 
     function spawnDebris(s) {
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 200 + Math.random() * 880;
-      const x = clamp(STATION_POS.x + Math.cos(angle) * dist, 140, WORLD_W - 180);
-      const y = clamp(STATION_POS.y + Math.sin(angle) * dist * 0.72, 160, 1430);
+      let x, y;
+      if (Math.random() < 0.28) {
+        // Spawn some debris in the Black Hole outer accretion corridor so stretching is visible!
+        const a = Math.random() * Math.PI * 2;
+        const d = 420 + Math.random() * 680;
+        x = clamp(BLACK_HOLE_POS.x + Math.cos(a) * d, 2500, WORLD_W - 100);
+        y = clamp(BLACK_HOLE_POS.y + Math.sin(a) * d, 100, 1500);
+      } else {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 200 + Math.random() * 940;
+        x = clamp(STATION_POS.x + Math.cos(angle) * dist, 140, 2900);
+        y = clamp(STATION_POS.y + Math.sin(angle) * dist * 0.72, 160, 1850);
+      }
       const kinds = ['SCRAP', 'MICROMETEORITE', 'FUEL_CELL'];
       const kind = kinds[Math.floor(Math.random() * kinds.length)];
       s.debris.push({
@@ -1521,17 +1853,17 @@
 
     let nextAstId = 1;
     function spawnAsteroid(s, isBoss = false) {
-      // Spawn from left, top-left, or right-lower edges heading across orbital sector
+      // Spawn from left, top-left, or lower-right edges heading across orbital sector (away from Black Hole)
       const side = Math.floor(Math.random() * 3);
       let x, y;
       if (side === 0) {
         x = 90;
         y = 260 + Math.random() * 980;
       } else if (side === 1) {
-        x = WORLD_W - 110;
-        y = 520 + Math.random() * 760;
+        x = 2950;
+        y = 820 + Math.random() * 680;
       } else {
-        x = 320 + Math.random() * (WORLD_W - 850);
+        x = 320 + Math.random() * 2500;
         y = 110;
       }
 
@@ -1688,13 +2020,13 @@
     canvas.addEventListener('pointerdown', (e) => {
       audio.unlock();
       if (appState !== STATE.PLAYING || !sim) return;
-      if (sim.station.mode === 'MASS_DRIVER_AIM' && sim.station.aimSubMode === 'AIM') {
+      if (sim.worldPhase === 'ORBITAL' && sim.station.mode === 'MASS_DRIVER_AIM' && sim.station.aimSubMode === 'AIM') {
         canvasAimPointer = e.pointerId;
         aimCannonTowardScreenPoint(e.clientX, e.clientY);
       }
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (e.pointerId === canvasAimPointer && sim && sim.station.mode === 'MASS_DRIVER_AIM' && sim.station.aimSubMode === 'AIM') {
+      if (e.pointerId === canvasAimPointer && sim && sim.worldPhase === 'ORBITAL' && sim.station.mode === 'MASS_DRIVER_AIM' && sim.station.aimSubMode === 'AIM') {
         aimCannonTowardScreenPoint(e.clientX, e.clientY);
       }
     });
@@ -1709,7 +2041,7 @@
     }
 
     function toggleAutoHarvest() {
-      if (!sim) return;
+      if (!sim || sim.worldPhase !== 'ORBITAL') return;
       sim.autoHarvest = !sim.autoHarvest;
       audio.playHarvestBlip();
       addPopup(
@@ -1723,7 +2055,7 @@
     }
 
     function toggleAimPilotMode() {
-      if (!sim || sim.station.mode !== 'MASS_DRIVER_AIM') return;
+      if (!sim || sim.worldPhase !== 'ORBITAL' || sim.station.mode !== 'MASS_DRIVER_AIM') return;
       const st = sim.station;
       st.aimSubMode = st.aimSubMode === 'AIM' ? 'PILOT' : 'AIM';
       canvasAimPointer = null;
@@ -1736,7 +2068,7 @@
     }
 
     function adjustCannonSpeed(delta) {
-      if (!sim || sim.station.mode !== 'MASS_DRIVER_AIM') return;
+      if (!sim || sim.worldPhase !== 'ORBITAL' || sim.station.mode !== 'MASS_DRIVER_AIM') return;
       const st = sim.station;
       const next = clamp(st.speedIdx + delta, 0, st.speedOptions.length - 1);
       if (next !== st.speedIdx) {
@@ -1771,6 +2103,13 @@
       if (appState === STATE.PLAYING && sim) adjustCannonSpeed(1);
     });
 
+    btnSkipZoom.addEventListener('click', () => {
+      audio.unlock();
+      if (appState === STATE.PLAYING && sim && sim.worldPhase === 'COSMIC_ZOOM') {
+        enterPlanetInvasion(sim);
+      }
+    });
+
     // Action Buttons
     function bindHoldButton(el, onDown, onUp) {
       el.addEventListener('pointerdown', (e) => {
@@ -1792,20 +2131,24 @@
     bindHoldButton(btnBrake, () => { input.brake = true; }, () => { input.brake = false; });
     bindHoldButton(btnHarvest, () => { input.harvest = true; btnHarvest.classList.add('active'); }, () => { input.harvest = false; btnHarvest.classList.remove('active'); });
 
-    btnGrab.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      audio.unlock();
-      btnGrab.classList.add('pressed');
-      if (appState === STATE.PLAYING && sim) triggerGrabClaw();
+    bindHoldButton(btnGrab, () => {
+      input.fireHold = true;
+      if (appState === STATE.PLAYING && sim) {
+        if (sim.worldPhase === 'ORBITAL') triggerGrabClaw();
+        else if (sim.worldPhase === 'PLANET_INVASION') handleInvasionPrimaryAction();
+      }
+    }, () => {
+      input.fireHold = false;
     });
-    btnGrab.addEventListener('pointerup', () => btnGrab.classList.remove('pressed'));
-    btnGrab.addEventListener('pointercancel', () => btnGrab.classList.remove('pressed'));
 
     btnScan.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       audio.unlock();
       btnScan.classList.add('pressed');
-      if (appState === STATE.PLAYING && sim) triggerScanner();
+      if (appState === STATE.PLAYING && sim) {
+        if (sim.worldPhase === 'ORBITAL') triggerScanner();
+        else if (sim.worldPhase === 'PLANET_INVASION') plantDominicanFlag(sim);
+      }
     });
     btnScan.addEventListener('pointerup', () => btnScan.classList.remove('pressed'));
     btnScan.addEventListener('pointercancel', () => btnScan.classList.remove('pressed'));
@@ -1814,7 +2157,7 @@
       e.preventDefault();
       audio.unlock();
       btnMassDriver.classList.add('pressed');
-      if (appState === STATE.PLAYING && sim) triggerMassDriver();
+      if (appState === STATE.PLAYING && sim && sim.worldPhase === 'ORBITAL') triggerMassDriver();
     });
     btnMassDriver.addEventListener('pointerup', () => btnMassDriver.classList.remove('pressed'));
     btnMassDriver.addEventListener('pointercancel', () => btnMassDriver.classList.remove('pressed'));
@@ -1825,9 +2168,20 @@
       input.keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); input.brake = true; }
       if (e.code === 'KeyH') input.harvest = true;
-      if (e.code === 'KeyG' && appState === STATE.PLAYING) triggerGrabClaw();
-      if (e.code === 'KeyX' && appState === STATE.PLAYING) triggerScanner();
-      if (e.code === 'KeyF' && appState === STATE.PLAYING) triggerMassDriver();
+      if (e.code === 'KeyG') {
+        input.fireHold = true;
+        if (appState === STATE.PLAYING && sim && !e.repeat) {
+          if (sim.worldPhase === 'ORBITAL') triggerGrabClaw();
+          else if (sim.worldPhase === 'PLANET_INVASION') handleInvasionPrimaryAction();
+        }
+      }
+      if (e.code === 'KeyX' && appState === STATE.PLAYING && sim && !e.repeat) {
+        if (sim.worldPhase === 'ORBITAL') triggerScanner();
+        else if (sim.worldPhase === 'PLANET_INVASION') plantDominicanFlag(sim);
+      }
+      if (e.code === 'KeyF' && appState === STATE.PLAYING && sim) {
+        if (sim.worldPhase === 'ORBITAL') triggerMassDriver();
+      }
       if (e.code === 'KeyT' && appState === STATE.PLAYING && !e.repeat) toggleAutoHarvest();
       if ((e.code === 'KeyQ' || e.code === 'Tab') && appState === STATE.PLAYING && !e.repeat) {
         if (e.code === 'Tab') e.preventDefault();
@@ -1840,6 +2194,7 @@
       input.keys[e.code] = false;
       if (e.code === 'Space') input.brake = false;
       if (e.code === 'KeyH') input.harvest = false;
+      if (e.code === 'KeyG') input.fireHold = false;
     });
 
     /* =========================================================================
@@ -2154,7 +2509,305 @@
     }
 
     /* =========================================================================
-       7. SIMULATION UPDATE LOOP (60 FPS FIXED TIMESTEP)
+       7. MULTIVERSE PHASE TRANSITIONS & INVASION HELPERS
+       ========================================================================= */
+    function enterCosmicZoom(s) {
+      s.worldPhase = 'COSMIC_ZOOM';
+      audio.stopSiren();
+      audio.setThruster(0);
+      audio.setGravityHum(0);
+      audio.playBlackHoleWarp();
+      elVignette.classList.remove('active');
+      s.player.grabbedId = null;
+      s.zoomSeq = {
+        active: true,
+        t: 0,
+        duration: 15.0,
+        entryX: s.player.x,
+        entryY: s.player.y,
+        entryAngle: s.player.angle
+      };
+      s.score += 1000;
+      s.flashColor = '#ffffff';
+      s.flashAlpha = 0.72;
+      zoomHud.classList.remove('hidden');
+      setBanner(s, 'SINGULARITY BREACH — CROSSING THE MULTIVERSE', 'warn', 16.0);
+    }
+
+    function spawnWhiteHoleMeteor(s, initialBurst = false) {
+      const inv = s.invasion;
+      if (!inv) return;
+      const kinds = ['DARK_MATTER', 'HYPER_ALLOY', 'CHRONO_CORE', 'PLASMA_SHARD'];
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      const palette = {
+        DARK_MATTER: { c1: '#c084fc', c2: '#f3e8ff', fuel: 12, score: 150 },
+        HYPER_ALLOY: { c1: '#38bdf8', c2: '#e0f2fe', fuel: 10, score: 140 },
+        CHRONO_CORE: { c1: '#fde047', c2: '#fef9c3', fuel: 14, score: 180 },
+        PLASMA_SHARD: { c1: '#f472b6', c2: '#fce7f3', fuel: 12, score: 170 }
+      };
+      const cfg = palette[kind];
+      const spreadAngle = (Math.PI * 0.5) + (Math.random() - 0.5) * (initialBurst ? 1.85 : 1.55);
+      const speed = (initialBurst ? 190 : 150) + Math.random() * 195;
+      inv.meteors.push({
+        x: WHITE_HOLE_POS.x + (Math.random() - 0.5) * 44,
+        y: WHITE_HOLE_POS.y + (Math.random() - 0.5) * 20,
+        vx: Math.cos(spreadAngle) * speed,
+        vy: Math.sin(spreadAngle) * speed,
+        r: 9 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 6,
+        kind,
+        c1: cfg.c1,
+        c2: cfg.c2,
+        fuelValue: cfg.fuel,
+        scoreValue: cfg.score,
+        overcharge: kind === 'PLASMA_SHARD' || kind === 'CHRONO_CORE',
+        beingPulled: false,
+        trail: []
+      });
+    }
+
+    function enterPlanetInvasion(s) {
+      s.worldPhase = 'PLANET_INVASION';
+      s.zoomSeq.active = false;
+      zoomHud.classList.add('hidden');
+      audio.playWhiteHoleBurst();
+      s.flashColor = '#ffffff';
+      s.flashAlpha = 0.85;
+      s.shake = 22;
+
+      s.player.x = WHITE_HOLE_POS.x;
+      s.player.y = WHITE_HOLE_POS.y + 42;
+      s.player.vx = 0;
+      s.player.vy = 115;
+      s.player.angle = Math.PI * 0.5;
+      s.player.grabbedId = null;
+      s.player.tidalStrain = 0;
+      s.player.invuln = 1.2;
+
+      s.fuel = 100;
+      s.hull = Math.max(s.hull, 90);
+      s.particles = [];
+      s.popups = [];
+
+      // Jagged alien skyline
+      const terrain = [];
+      for (let tx = 0; tx <= INV_W; tx += 80) {
+        const ridge = Math.sin(tx * 0.008) * 34 + Math.cos(tx * 0.021) * 18;
+        terrain.push({ x: tx, y: INV_GROUND_Y - Math.max(0, ridge) });
+      }
+
+      const enemies = [];
+      const turretXs = [360, 760, 1640, 2040];
+      turretXs.forEach((tx, idx) => {
+        enemies.push({
+          id: 'tur_' + idx,
+          kind: 'TURRET',
+          x: tx,
+          y: INV_GROUND_Y - 18,
+          vx: 0,
+          vy: 0,
+          r: 24,
+          hp: 50,
+          maxHp: 50,
+          shootCd: 1.2 + idx * 0.45,
+          pulse: idx * 0.9
+        });
+      });
+
+      const droneSpots = [
+        { x: 460, y: 780 },
+        { x: 880, y: 920 },
+        { x: 1200, y: 720 },
+        { x: 1520, y: 920 },
+        { x: 1940, y: 780 }
+      ];
+      droneSpots.forEach((ds, idx) => {
+        enemies.push({
+          id: 'drn_' + idx,
+          kind: 'DRONE',
+          x: ds.x,
+          y: ds.y,
+          homeX: ds.x,
+          homeY: ds.y,
+          vx: 0,
+          vy: 0,
+          r: 20,
+          hp: 32,
+          maxHp: 32,
+          shootCd: 1.5 + idx * 0.35,
+          pulse: idx * 1.1
+        });
+      });
+
+      enemies.push({
+        id: 'alien_overlord',
+        kind: 'OVERLORD',
+        x: 1200,
+        y: 1380,
+        vx: 0,
+        vy: 0,
+        r: 56,
+        hp: 240,
+        maxHp: 240,
+        shootCd: 1.8,
+        pulse: 0
+      });
+
+      s.invasion = {
+        subPhase: 'REENTRY', // REENTRY | COMBAT | FLAG_READY | VICTORY
+        reentryHeat: 0,
+        freeRoam: false,
+        victoryModalTimer: 0,
+        overchargeTimer: 0,
+        fireCooldown: 0,
+        meteorTimer: 0.22,
+        scrapCollected: 0,
+        enemiesDefeated: 0,
+        totalEnemies: enemies.length,
+        terrain,
+        enemies,
+        meteors: [],
+        playerShots: [],
+        enemyShots: [],
+        fireworks: [],
+        craters: [],
+        beacon: { x: 1200, y: INV_GROUND_Y, r: 96 },
+        flag: { planted: false, anim: 0, x: 1200, y: INV_GROUND_Y }
+      };
+
+      // Burst of special scrap meteors erupting right out of the Mini White Hole
+      for (let i = 0; i < 6; i++) {
+        spawnWhiteHoleMeteor(s, true);
+      }
+
+      s.camera.x = s.player.x;
+      s.camera.y = s.player.y + 120;
+      s.camera.zoom = 0.85;
+      setBanner(s, 'WHITE HOLE EXIT! STEER DOWN FOR MANUAL RE-ENTRY!', 'warn', 7.0);
+      addPopup(s, WHITE_HOLE_POS.x, WHITE_HOLE_POS.y + 82, 'WHITE HOLE EXIT • DESCEND INTO PLANET!', '#e0f2fe');
+      syncHudDom();
+    }
+
+    function firePlayerPlasma(s) {
+      const inv = s.invasion;
+      if (!inv || inv.subPhase === 'REENTRY') return;
+      const p = s.player;
+      const overcharged = inv.overchargeTimer > 0;
+      inv.fireCooldown = overcharged ? 0.10 : 0.17;
+      s.fuel = Math.max(0, s.fuel - (overcharged ? 0.35 : 0.55));
+
+      // Gentle forward aim assist toward nearest alien within a 22-degree cone
+      let fireAng = p.angle;
+      let bestConeDist = 560;
+      for (const en of inv.enemies) {
+        const dx = en.x - p.x;
+        const dy = en.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < bestConeDist) {
+          let diff = Math.atan2(dy, dx) - p.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) < 0.38) {
+            bestConeDist = dist;
+            fireAng = Math.atan2(dy, dx);
+          }
+        }
+      }
+
+      const offsets = overcharged ? [-0.14, 0, 0.14] : [0];
+      const speed = overcharged ? 980 : 840;
+      for (const off of offsets) {
+        const a = fireAng + off;
+        inv.playerShots.push({
+          x: p.x + Math.cos(a) * 24,
+          y: p.y + Math.sin(a) * 24,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          r: overcharged ? 7 : 5.5,
+          dmg: overcharged ? 18 : 13,
+          color: overcharged ? '#fde047' : '#e879f9',
+          life: 1.4
+        });
+      }
+      audio.playPlasmaShot(overcharged);
+    }
+
+    function handleInvasionPrimaryAction() {
+      const s = sim;
+      const inv = s && s.invasion;
+      if (!inv) return;
+      if (inv.subPhase === 'FLAG_READY' && Math.hypot(s.player.x - inv.beacon.x, s.player.y - inv.beacon.y) < 175) {
+        plantDominicanFlag(s);
+        return;
+      }
+      if (inv.fireCooldown <= 0) {
+        firePlayerPlasma(s);
+      }
+    }
+
+    function plantDominicanFlag(s) {
+      const inv = s && s.invasion;
+      if (!inv || inv.subPhase !== 'FLAG_READY' || inv.flag.planted) return;
+      const dist = Math.hypot(s.player.x - inv.beacon.x, s.player.y - inv.beacon.y);
+      if (dist > 220) {
+        audio.playPenaltyBuzz();
+        addPopup(s, s.player.x, s.player.y - 38, 'FLY TO CONQUEST BEACON TO PLANT FLAG!', '#ffb020');
+        return;
+      }
+      inv.flag.planted = true;
+      inv.flag.anim = 0;
+      inv.subPhase = 'VICTORY';
+      inv.victoryModalTimer = 2.7;
+      s.score += 3000;
+      s.cash += 2500;
+      multiverseConquered = true;
+      saveValue(STORAGE_KEYS.CONQUEST, 1);
+
+      if (s.score > highScore) {
+        highScore = s.score;
+        saveValue(STORAGE_KEYS.HIGH_SCORE, highScore);
+      }
+      if (s.tier > bestTier) {
+        bestTier = s.tier;
+        saveValue(STORAGE_KEYS.BEST_TIER, bestTier);
+      }
+
+      audio.playDominicanVictoryFanfare();
+      s.flashColor = '#ffffff';
+      s.flashAlpha = 0.5;
+      s.shake = 16;
+      setBanner(s, '🇩🇴 DOMINICAN FLAG PLANTED! XENO-PRIME CONQUERED!', 'normal', 99);
+      addPopup(s, inv.beacon.x, inv.beacon.y - 120, '🇩🇴 ¡VICTORIA MULTIVERSAL! +3000 PTS', '#ffffff');
+
+      // Spawn celebratory red/white/blue fireworks burst
+      const colors = ['#002D62', '#CE1126', '#FFFFFF', '#38bdf8'];
+      for (let i = 0; i < 6; i++) {
+        const fx = inv.beacon.x + (Math.random() - 0.5) * 460;
+        const fy = INV_GROUND_Y - 180 - Math.random() * 240;
+        inv.fireworks.push({ x: fx, y: fy, color: colors[i % colors.length], timer: i * 0.25, burst: false });
+      }
+      syncHudDom();
+    }
+
+    function triggerVictoryScreen(s) {
+      appState = STATE.VICTORY;
+      audio.setThruster(0);
+      audio.setGravityHum(0);
+      if (s.score > highScore) {
+        highScore = s.score;
+        saveValue(STORAGE_KEYS.HIGH_SCORE, highScore);
+      }
+      document.getElementById('vicScore').textContent = s.score.toLocaleString();
+      document.getElementById('vicBest').textContent = highScore.toLocaleString();
+      document.getElementById('vicScrap').textContent = s.invasion ? s.invasion.scrapCollected : 0;
+      document.getElementById('vicEnemies').textContent = s.invasion ? s.invasion.enemiesDefeated : 0;
+      victoryOverlay.classList.remove('hidden');
+      updateMenuRecords();
+    }
+
+    /* =========================================================================
+       8. SIMULATION UPDATE LOOP (ORBITAL / COSMIC_ZOOM / PLANET_INVASION)
        ========================================================================= */
     function updateSim(dt) {
       const s = sim;
@@ -2162,15 +2815,19 @@
       if (s.shake > 0) s.shake = Math.max(0, s.shake - dt * 36);
       if (s.flashAlpha > 0) s.flashAlpha = Math.max(0, s.flashAlpha - dt * 1.1);
       if (s.sunFlare > 0) s.sunFlare = Math.max(0, s.sunFlare - dt * 1.2);
-      if (s.bannerOverrideTimer > 0) {
-        s.bannerOverrideTimer -= dt;
-        if (s.bannerOverrideTimer <= 0 && s.station.mode !== 'MASS_DRIVER_AIM') {
-          s.bannerMsg = s.fuel < 22 ? 'LOW FUSION FUEL — HARVEST DEBRIS!' : 'ORBITAL OPS NORMAL';
-          s.bannerType = s.fuel < 22 ? 'warn' : 'normal';
-        }
-      }
 
-      // Merge keyboard + touch thumbstick
+      if (s.worldPhase === 'COSMIC_ZOOM') {
+        updateCosmicZoom(dt);
+        return;
+      }
+      if (s.worldPhase === 'PLANET_INVASION') {
+        updatePlanetInvasion(dt);
+        return;
+      }
+      updateOrbital(dt);
+    }
+
+    function getMergedStickInput() {
       let ix = input.stickX;
       let iy = input.stickY;
       if (input.keys['KeyA'] || input.keys['ArrowLeft']) ix -= 1;
@@ -2179,7 +2836,22 @@
       if (input.keys['KeyS'] || input.keys['ArrowDown']) iy += 1;
       const iMag = Math.hypot(ix, iy);
       if (iMag > 1) { ix /= iMag; iy /= iMag; }
+      return { ix, iy, iMag };
+    }
 
+    function updateOrbital(dt) {
+      const s = sim;
+      s.blackHole.spin += dt * 1.4;
+
+      if (s.bannerOverrideTimer > 0) {
+        s.bannerOverrideTimer -= dt;
+        if (s.bannerOverrideTimer <= 0 && s.station.mode !== 'MASS_DRIVER_AIM') {
+          s.bannerMsg = s.fuel < 22 ? 'LOW FUSION FUEL — HARVEST DEBRIS!' : 'ORBITAL OPS NORMAL';
+          s.bannerType = s.fuel < 22 ? 'warn' : 'normal';
+        }
+      }
+
+      const { ix, iy, iMag } = getMergedStickInput();
       const p = s.player;
       const st = s.station;
 
@@ -2199,7 +2871,6 @@
         st.armorProgress = Math.min(1, st.armorProgress + dt * 2.4);
         for (const d of st.drones) d.angle += dt * 1.8;
 
-        // Allow aiming Mass Driver cannon with Left Thumbstick when in AIM submode
         if (isCannonAiming && iMag > 0.18) {
           const targetAngle = Math.atan2(iy, ix);
           let diff = targetAngle - st.cannonAngle;
@@ -2212,7 +2883,6 @@
         st.armorProgress = Math.max(0, st.armorProgress - dt * 2.5);
       }
 
-      // Scanning progress
       if (st.mode === 'SCANNING') {
         st.scanTimer += dt;
         if (st.scanTimer >= st.scanDuration) {
@@ -2220,19 +2890,22 @@
         }
       }
 
-      // Player Movement (free-flight unless AIM submode locks player in escort formation)
+      // Player Movement + Real-time Black Hole Tidal Gravity
       let thrustLevel = 0;
       const grabbedAst = p.grabbedId ? s.asteroids.find(a => a.id === p.grabbedId) : null;
       if (!grabbedAst) p.grabbedId = null;
 
+      const playerTidal = computeTidalState(p.x, p.y, s.blackHole);
+      p.tidalStrain = isCannonAiming ? 0 : playerTidal.strain;
+      audio.setGravityHum(p.tidalStrain);
+
       if (!isCannonAiming) {
-        const accel = 520;
+        const accel = 540;
         if (iMag > 0.08) {
           p.vx += ix * accel * dt;
           p.vy += iy * accel * dt;
           p.angle = Math.atan2(iy, ix);
           thrustLevel = iMag;
-          // Thruster exhaust particles
           if (Math.random() < 0.85) {
             const ex = p.x - Math.cos(p.angle) * 20;
             const ey = p.y - Math.sin(p.angle) * 20;
@@ -2240,14 +2913,24 @@
           }
         }
 
-        // Retro-braking (crucial for Push-Pull asteroid momentum arrest)
+        // Real-time inverse-square gravity & frame-dragging swirl from Black Hole!
+        if (playerTidal.active) {
+          p.vx += playerTidal.ax * dt;
+          p.vy += playerTidal.ay * dt;
+          if (playerTidal.dist < s.blackHole.diskR && Math.random() < 0.45) {
+            spawnParticles(s, p.x, p.y, playerTidal.ax * 0.2, playerTidal.ay * 0.2, '#f97316', 1, 2.8, 0.35);
+          }
+          if (playerTidal.strain > 0.7 && s.bannerOverrideTimer <= 0) {
+            setBanner(s, 'TIDAL GRAVITY LOCK — CROSS HORIZON TO ENTER MULTIVERSE!', 'warn', 0.4);
+          }
+        }
+
         if (input.brake) {
           const brakeRate = grabbedAst ? 4.4 : 6.2;
           p.vx -= p.vx * Math.min(1, brakeRate * dt);
           p.vy -= p.vy * Math.min(1, brakeRate * dt);
           thrustLevel = Math.max(thrustLevel, 0.75);
           if (grabbedAst) {
-            // Apply retro-brake torque against asteroid momentum!
             const damp = (3.4 / grabbedAst.mass) * dt;
             grabbedAst.vx -= grabbedAst.vx * Math.min(0.95, damp);
             grabbedAst.vy -= grabbedAst.vy * Math.min(0.95, damp);
@@ -2257,15 +2940,21 @@
           }
         }
 
-        // Passive space drag (very slight for comfortable mobile control)
         p.vx *= Math.pow(0.84, dt);
         p.vy *= Math.pow(0.84, dt);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
 
-        // World bounds & Earth atmosphere bounce
+        // World bounds (y up to 1900 near Earth horizon, x up to 4130 past Black Hole)
         p.x = clamp(p.x, 70, WORLD_W - 70);
-        p.y = clamp(p.y, 70, 1460);
+        p.y = clamp(p.y, 70, 1900);
+
+        // Event Horizon Crossing Check -> Enter Multiverse Cosmic Zoom!
+        if (Math.hypot(p.x - s.blackHole.x, p.y - s.blackHole.y) < s.blackHole.horizonR + 10) {
+          enterCosmicZoom(s);
+          return;
+        }
+
         // Sun heat repulsion
         const dSun = Math.hypot(p.x - SUN_POS.x, p.y - SUN_POS.y);
         if (dSun < SUN_POS.r + 55) {
@@ -2276,6 +2965,7 @@
           p.vx += nx * 160 * dt;
           p.vy += ny * 160 * dt;
         }
+
         // Gentle repulsion off orbiting planets
         for (const pl of s.planets) {
           const dPl = Math.hypot(p.x - pl.x, p.y - pl.y);
@@ -2290,7 +2980,6 @@
           }
         }
       } else {
-        // Hold Tug-Robot safely in station escort position during Red Alert aiming
         p.vx *= 0.88; p.vy *= 0.88;
         p.x += (st.x - 140 - p.x) * Math.min(1, dt * 3);
         p.y += (st.y + 80 - p.y) * Math.min(1, dt * 3);
@@ -2308,25 +2997,21 @@
         const nx = dx / dist;
         const ny = dy / dist;
 
-        // Spring tether force between Tug-Robot and Asteroid
         const stretch = dist - targetDist;
         const spring = 11.5;
         const forceX = nx * stretch * spring;
         const forceY = ny * stretch * spring;
 
-        // Tug pulls/pushes asteroid scaled by inverse mass; asteroid pulls back!
         grabbedAst.vx -= (forceX / grabbedAst.mass) * dt;
         grabbedAst.vy -= (forceY / grabbedAst.mass) * dt;
         p.vx += forceX * 0.48 * dt;
         p.vy += forceY * 0.48 * dt;
 
-        // Relative velocity damping along tether
         const rvx = grabbedAst.vx - p.vx;
         const rvy = grabbedAst.vy - p.vy;
         grabbedAst.vx -= rvx * (1.8 / grabbedAst.mass) * dt;
         grabbedAst.vy -= rvy * (1.8 / grabbedAst.mass) * dt;
 
-        // Check docking into Metamorphic Station Bay!
         const dBay = Math.hypot(grabbedAst.x - st.x, grabbedAst.y - st.y);
         if (dBay < 130 && st.mode === 'IDLE') {
           st.targetBayRadius = Math.max(68, grabbedAst.radius + 26);
@@ -2334,7 +3019,6 @@
         if (dBay < 74 && st.mode === 'IDLE') {
           const relSpeed = Math.hypot(grabbedAst.vx, grabbedAst.vy);
           if (relSpeed < 125) {
-            // Successful dock!
             p.grabbedId = null;
             grabbedAst.captured = false;
             grabbedAst.docked = true;
@@ -2363,7 +3047,6 @@
       }
 
       if (s.autoHarvest) {
-        // Station automatically pulls up to 3 nearest debris pieces within 460px (ignores NASA Satellites!)
         const candidates = [];
         for (let i = 0; i < s.debris.length; i++) {
           const deb = s.debris[i];
@@ -2385,7 +3068,6 @@
       }
 
       if (input.harvest) {
-        // Manual Tug-Robot tractor beam pulls nearby debris
         for (let i = 0; i < s.debris.length; i++) {
           const deb = s.debris[i];
           const dP = Math.hypot(deb.x - p.x, deb.y - p.y);
@@ -2403,7 +3085,6 @@
           }
         }
 
-        // Check if accidentally harvesting friendly NASA Satellites!
         for (const sat of s.satellites) {
           sat.hitCooldown = Math.max(0, sat.hitCooldown - dt);
           const dSat = Math.hypot(sat.x - p.x, sat.y - p.y);
@@ -2417,7 +3098,6 @@
         }
       }
 
-      // Consume pulled debris when reaching Player or Station compressor
       for (let i = s.debris.length - 1; i >= 0; i--) {
         const deb = s.debris[i];
         if (!deb.beingPulled) continue;
@@ -2435,13 +3115,24 @@
         }
       }
 
-      // Update Debris
+      // Update Debris + Real-time Black Hole Gravity
       s.debrisTimer -= dt;
       if (s.debrisTimer <= 0) {
         s.debrisTimer = s.autoHarvest ? 1.25 : 1.6;
-        if (s.debris.length < (s.autoHarvest ? 34 : 28)) spawnDebris(s);
+        if (s.debris.length < (s.autoHarvest ? 38 : 32)) spawnDebris(s);
       }
-      for (const deb of s.debris) {
+      for (let i = s.debris.length - 1; i >= 0; i--) {
+        const deb = s.debris[i];
+        const tidal = computeTidalState(deb.x, deb.y, s.blackHole);
+        if (tidal.active) {
+          deb.vx += tidal.ax * dt;
+          deb.vy += tidal.ay * dt;
+          if (tidal.dist < s.blackHole.horizonR) {
+            spawnParticles(s, deb.x, deb.y, 0, 0, '#fb923c', 4, 2.2, 0.25);
+            s.debris.splice(i, 1);
+            continue;
+          }
+        }
         deb.x += deb.vx * dt;
         deb.y += deb.vy * dt;
         deb.rot += deb.vRot * dt;
@@ -2453,8 +3144,8 @@
       for (const sat of s.satellites) {
         sat.x += sat.vx * dt;
         sat.pulse += dt * 3.5;
-        if (sat.x > WORLD_W + 120) sat.x = -100;
-        if (sat.x < -120) sat.x = WORLD_W + 100;
+        if (sat.x > 2900) sat.x = -100;
+        if (sat.x < -120) sat.x = 2850;
       }
 
       // Spawn Asteroids & Tier Bosses
@@ -2472,7 +3163,7 @@
         }
       }
 
-      // Update Asteroids
+      // Update Asteroids + Real-time Black Hole Tidal Gravity
       for (let i = s.asteroids.length - 1; i >= 0; i--) {
         const a = s.asteroids[i];
         a.age += dt;
@@ -2482,11 +3173,26 @@
           a.rot += dt * 0.25;
           continue;
         }
+        const aTidal = computeTidalState(a.x, a.y, s.blackHole);
+        if (aTidal.active) {
+          const pullScale = 1 / Math.max(0.85, Math.sqrt(a.mass));
+          a.vx += aTidal.ax * pullScale * dt;
+          a.vy += aTidal.ay * pullScale * dt;
+          if (aTidal.dist < s.blackHole.horizonR + a.radius * 0.35) {
+            if (p.grabbedId === a.id) p.grabbedId = null;
+            s.score += 350;
+            s.asteroidsHandled++;
+            advanceTierProgress();
+            spawnParticles(s, a.x, a.y, 0, 0, '#fb923c', 22, 4, 0.55);
+            addPopup(s, s.blackHole.x - 40, s.blackHole.y + 80, 'BLACK HOLE CONSUMED OBJECT! +350', '#fb923c');
+            s.asteroids.splice(i, 1);
+            continue;
+          }
+        }
         a.x += a.vx * dt;
         a.y += a.vy * dt;
         a.rot += a.vRot * dt;
 
-        // Direct collision with Station core (if moving fast & un-docked)
         const dSt = Math.hypot(a.x - st.x, a.y - st.y);
         if (!a.captured && dSt < st.baseRadius + a.radius * 0.72 && st.mode === 'IDLE') {
           const impactDmg = a.isBoss ? 40 : 22;
@@ -2505,7 +3211,6 @@
           continue;
         }
 
-        // Earth impact if asteroid descends into lower atmosphere un-checked
         const dEarth = Math.hypot(a.x - EARTH_POS.x, a.y - EARTH_POS.y);
         if (dEarth < EARTH_POS.r + a.radius) {
           const dmg = a.isBoss ? 45 : 25;
@@ -2523,14 +3228,13 @@
           continue;
         }
 
-        // Escape out of deep orbital perimeter
         if (a.age > 5 && (a.x < -220 || a.x > WORLD_W + 220 || a.y < -220)) {
           if (p.grabbedId === a.id) p.grabbedId = null;
           if (!a.isBoss) {
             s.hull = Math.max(0, s.hull - 12);
             addPopup(s, clamp(a.x, 120, WORLD_W - 120), clamp(a.y, 120, 1400), 'CONTACT LOST (-12% HULL)', '#ffb020');
           } else {
-            s.bossSpawnedForTier = false; // Boss loops back in!
+            s.bossSpawnedForTier = false;
           }
           s.asteroids.splice(i, 1);
           if (s.hull <= 0) {
@@ -2548,7 +3252,7 @@
         const distToEarth = Math.hypot(c.x - EARTH_POS.x, c.y - EARTH_POS.y) - EARTH_POS.r;
         if (distToEarth < 230 && !c.parachuteOpen) {
           c.parachuteOpen = true;
-          c.vy = 62; // AI Parachute slows descent!
+          c.vy = 62;
         }
         if (c.parachuteOpen) {
           c.chuteScale = Math.min(1, c.chuteScale + dt * 4.5);
@@ -2568,7 +3272,7 @@
         }
       }
 
-      // Update Live Mass Driver Projectiles (with sub-stepping so high c-speeds don't tunnel)
+      // Update Live Mass Driver Projectiles (with Black Hole gravitational lensing!)
       for (let i = s.projectiles.length - 1; i >= 0; i--) {
         const pr = s.projectiles[i];
         pr.life -= dt;
@@ -2577,8 +3281,30 @@
         const subDt = dt / steps;
 
         for (let step = 0; step < steps; step++) {
+          const prTidal = computeTidalState(pr.x, pr.y, s.blackHole);
+          if (prTidal.active) {
+            pr.vx += prTidal.ax * 0.55 * subDt;
+            pr.vy += prTidal.ay * 0.55 * subDt;
+            pr.angle = Math.atan2(pr.vy, pr.vx);
+          }
           pr.x += pr.vx * subDt;
           pr.y += pr.vy * subDt;
+
+          // Black Hole Singularity Disposal!
+          if (Math.hypot(pr.x - s.blackHole.x, pr.y - s.blackHole.y) < s.blackHole.horizonR) {
+            const pts = pr.isBoss ? 1700 : 1000;
+            s.score += pts;
+            s.cash += 650;
+            s.trojansVaporized++;
+            s.asteroidsHandled++;
+            advanceTierProgress();
+            audio.playMassDriverBoom();
+            spawnParticles(s, pr.x, pr.y, 0, 0, '#fb923c', 36, 5, 0.8);
+            addPopup(s, s.blackHole.x - 90, s.blackHole.y + 70, `SINGULARITY DISPOSAL! +${pts}`, '#fb923c');
+            setBanner(s, 'TROJAN SWALLOWED BY BLACK HOLE!', 'warn', 3.2);
+            hitDone = true;
+            break;
+          }
 
           // Sun Incineration!
           if (Math.hypot(pr.x - SUN_POS.x, pr.y - SUN_POS.y) < SUN_POS.r * 0.94) {
@@ -2598,7 +3324,6 @@
             break;
           }
 
-          // Orbiting Planet Collision!
           for (const pl of s.planets) {
             if (Math.hypot(pr.x - pl.x, pr.y - pl.y) < pl.r + pr.r * 0.45) {
               s.hull = Math.max(0, s.hull - 15);
@@ -2623,7 +3348,6 @@
           }
           if (hitDone) break;
 
-          // Friendly NASA Satellite Collision!
           for (const sat of s.satellites) {
             if (Math.hypot(pr.x - sat.x, pr.y - sat.y) < sat.radius + pr.r * 0.5) {
               s.score = Math.max(0, s.score - 300);
@@ -2631,7 +3355,7 @@
               audio.playPenaltyBuzz();
               addPopup(s, sat.x, sat.y - 30, 'SATELLITE DESTROYED! -300 PTS', '#ff2a4b');
               spawnParticles(s, sat.x, sat.y, 0, 0, '#ffb020', 22, 4, 0.7);
-              sat.x = Math.random() < 0.5 ? -80 : WORLD_W + 80;
+              sat.x = Math.random() < 0.5 ? -80 : 2800;
               if (s.hull <= 0) {
                 triggerGameOver('Station safety rating collapsed after satellite destruction.');
                 return;
@@ -2639,7 +3363,6 @@
             }
           }
 
-          // Earth Impact Failsafe
           if (Math.hypot(pr.x - EARTH_POS.x, pr.y - EARTH_POS.y) < EARTH_POS.r) {
             s.hull = Math.max(0, s.hull - 25);
             s.score = Math.max(0, s.score - 300);
@@ -2660,10 +3383,8 @@
           continue;
         }
 
-        // Relativistic wake particles
         spawnParticles(s, pr.x, pr.y, -pr.vx * 0.12, -pr.vy * 0.12, '#00f0ff', 2, 3.2, 0.22);
 
-        // Deep Space Exit (missed Sun & planets)
         if (pr.life <= 0 || pr.x < -300 || pr.x > WORLD_W + 300 || pr.y < -300 || pr.y > WORLD_H + 200) {
           s.score += 200;
           s.asteroidsHandled++;
@@ -2673,15 +3394,18 @@
         }
       }
 
-      // Update Mass Driver Beams
       for (let i = s.beams.length - 1; i >= 0; i--) {
         s.beams[i].life -= dt;
         if (s.beams[i].life <= 0) s.beams.splice(i, 1);
       }
 
-      // Update Particles & Popups
       for (let i = s.particles.length - 1; i >= 0; i--) {
         const pt = s.particles[i];
+        const ptTidal = computeTidalState(pt.x, pt.y, s.blackHole);
+        if (ptTidal.active) {
+          pt.vx += ptTidal.ax * 0.35 * dt;
+          pt.vy += ptTidal.ay * 0.35 * dt;
+        }
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
         pt.life -= dt;
@@ -2694,7 +3418,6 @@
         if (pp.life <= 0) s.popups.splice(i, 1);
       }
 
-      // Update Dynamic Camera (Tracks Tug-Robot, or widens during Cannon Aim submode)
       let targetCamX, targetCamY, targetZoom;
       if (st.mode === 'MASS_DRIVER_AIM' && st.aimSubMode === 'AIM') {
         targetCamX = (st.x + SUN_POS.x) * 0.5 - 80;
@@ -2712,12 +3435,363 @@
       syncHudDom();
     }
 
+    function updateCosmicZoom(dt) {
+      const s = sim;
+      s.zoomSeq.t += dt;
+      const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
+
+      let stage = 'EVENT HORIZON COLLAPSE';
+      if (u < 0.14) stage = 'EVENT HORIZON → SOLAR SYSTEM (10¹³ m)';
+      else if (u < 0.34) stage = 'MILKY WAY SPIRAL GALAXY (10²¹ m)';
+      else if (u < 0.56) stage = 'GALAXY CLUSTER & COSMIC WEB (10²⁴ m)';
+      else if (u < 0.74) stage = 'THE MULTIVERSE — CROSSING BRANES (∞)';
+      else if (u < 0.90) stage = 'DIVING INTO RIVAL UNIVERSE: XENO-PRIME';
+      else stage = 'APPROACHING ALIEN WORLD • WHITE HOLE OPEN';
+
+      zoomScaleLabel.textContent = stage;
+      syncHudDom();
+
+      if (u >= 1) {
+        enterPlanetInvasion(s);
+      }
+    }
+
+    function updatePlanetInvasion(dt) {
+      const s = sim;
+      const inv = s.invasion;
+      const p = s.player;
+      if (!inv) return;
+
+      if (inv.fireCooldown > 0) inv.fireCooldown = Math.max(0, inv.fireCooldown - dt);
+      if (inv.overchargeTimer > 0) inv.overchargeTimer = Math.max(0, inv.overchargeTimer - dt);
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+
+      const { ix, iy, iMag } = getMergedStickInput();
+
+      // Player propulsion + planetary gravity + atmospheric hover brake
+      const accel = 720;
+      let thrustLevel = 0;
+      if (iMag > 0.08) {
+        p.vx += ix * accel * dt;
+        p.vy += iy * accel * dt;
+        p.angle = Math.atan2(iy, ix);
+        thrustLevel = iMag;
+        if (Math.random() < 0.85) {
+          const ex = p.x - Math.cos(p.angle) * 20;
+          const ey = p.y - Math.sin(p.angle) * 20;
+          spawnParticles(s, ex, ey, -Math.cos(p.angle) * 150, -Math.sin(p.angle) * 150, '#38bdf8', 1, 3.2, 0.25);
+        }
+      }
+
+      // Gentle planetary gravity pulling downward into atmosphere
+      p.vy += 115 * dt;
+
+      if (input.brake) {
+        p.vx -= p.vx * Math.min(1, 7.2 * dt);
+        p.vy -= p.vy * Math.min(1, 7.2 * dt);
+        thrustLevel = Math.max(thrustLevel, 0.65);
+        if (Math.hypot(p.vx, p.vy) > 25 && Math.random() < 0.6) {
+          spawnParticles(s, p.x, p.y + 12, (Math.random() - 0.5) * 40, 80, '#bae6fd', 1, 2.5, 0.22);
+        }
+      }
+
+      // Atmospheric drag
+      const drag = p.y > 460 ? 0.62 : 0.82;
+      p.vx *= Math.pow(drag, dt);
+      p.vy *= Math.pow(drag, dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      p.x = clamp(p.x, 60, INV_W - 60);
+      p.y = clamp(p.y, 120, INV_GROUND_Y - 24);
+
+      audio.setThruster(thrustLevel);
+
+      // Emergency trickle recharge so plasma cannon can never soft-lock
+      if (s.fuel < 15) {
+        s.fuel = Math.min(15, s.fuel + 4.5 * dt);
+      }
+
+      // Manual Re-entry Subphase
+      if (inv.subPhase === 'REENTRY') {
+        const speed = Math.hypot(p.vx, p.vy);
+        if (p.y > 420 && p.y < 740) {
+          const targetHeat = clamp((speed - 140) / 260, 0.25, 1);
+          inv.reentryHeat += (targetHeat - inv.reentryHeat) * Math.min(1, dt * 4);
+          if (Math.random() < 0.75) {
+            spawnParticles(s, p.x + (Math.random() - 0.5) * 28, p.y + 16, -p.vx * 0.2, -90, '#fb923c', 1, 3.8, 0.28);
+          }
+          if (speed > 440 && Math.random() < 0.14) {
+            s.hull = Math.max(10, s.hull - 2);
+            addPopup(s, p.x, p.y - 34, 'OVERHEATING! HOLD BRAKE!', '#fb923c');
+          }
+        } else {
+          inv.reentryHeat = Math.max(0, inv.reentryHeat - dt * 2);
+        }
+
+        if (p.y >= 730) {
+          inv.subPhase = 'COMBAT';
+          inv.reentryHeat = 0;
+          audio.playEarthChime();
+          setBanner(s, 'RE-ENTRY COMPLETE! DESTROY ALIEN FLEET & CITADEL!', 'red', 5.0);
+          addPopup(s, p.x, p.y - 44, 'ATMOSPHERIC ENTRY COMPLETE • WEAPONS HOT!', '#10e890');
+        }
+      } else {
+        inv.reentryHeat = Math.max(0, inv.reentryHeat - dt * 3);
+      }
+
+      // Hold-to-fire Plasma Cannon during Combat / Flag / Free Roam
+      if (input.fireHold && inv.subPhase !== 'REENTRY' && inv.fireCooldown <= 0) {
+        firePlayerPlasma(s);
+      }
+
+      // Continuous Special Scrap Meteor Shower from the Mini White Hole!
+      inv.meteorTimer -= dt;
+      if (inv.meteorTimer <= 0) {
+        inv.meteorTimer = inv.subPhase === 'VICTORY' ? 0.34 : 0.42;
+        if (inv.meteors.length < 36) spawnWhiteHoleMeteor(s, false);
+      }
+
+      for (let i = inv.meteors.length - 1; i >= 0; i--) {
+        const m = inv.meteors[i];
+        m.beingPulled = false;
+        m.vy += 88 * dt;
+
+        // Tractor harvest or direct pickup of falling special scrap!
+        const distP = Math.hypot(p.x - m.x, p.y - m.y);
+        if (input.harvest && distP < 280) {
+          m.beingPulled = true;
+          const dx = p.x - m.x;
+          const dy = p.y - m.y;
+          const d = Math.hypot(dx, dy) || 1;
+          m.vx += (dx / d) * 680 * dt;
+          m.vy += (dy / d) * 680 * dt;
+        }
+
+        if (distP < (input.harvest ? 42 : 34)) {
+          s.fuel = Math.min(100, s.fuel + m.fuelValue);
+          s.hull = Math.min(100, s.hull + 4);
+          s.score += m.scoreValue;
+          s.cash += 75;
+          inv.scrapCollected++;
+          if (m.overcharge) {
+            inv.overchargeTimer = 6.0;
+            addPopup(s, m.x, m.y - 18, `PLASMA OVERCHARGE! +${m.scoreValue}`, '#fde047');
+          } else {
+            addPopup(s, m.x, m.y - 16, `+${m.fuelValue}% FUEL • +4% HULL`, m.c1);
+          }
+          audio.playHarvestBlip();
+          spawnParticles(s, m.x, m.y, 0, 0, m.c1, 10, 3, 0.4);
+          inv.meteors.splice(i, 1);
+          continue;
+        }
+
+        m.trail.push({ x: m.x, y: m.y });
+        if (m.trail.length > 7) m.trail.shift();
+
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.rot += m.vRot * dt;
+
+        if (m.x < -80 || m.x > INV_W + 80) {
+          inv.meteors.splice(i, 1);
+          continue;
+        }
+
+        // Meteor strikes alien ground
+        if (m.y >= INV_GROUND_Y - 6) {
+          spawnParticles(s, m.x, INV_GROUND_Y - 4, 0, -90, m.c1, 12, 3.6, 0.45);
+          inv.craters.push({ x: m.x, y: INV_GROUND_Y, r: m.r * 1.4, life: 3.0, color: m.c1 });
+          if (inv.craters.length > 18) inv.craters.shift();
+
+          // Special meteor impact splashes nearby ground turrets!
+          for (let ei = inv.enemies.length - 1; ei >= 0; ei--) {
+            const en = inv.enemies[ei];
+            if (Math.hypot(en.x - m.x, en.y - INV_GROUND_Y) < 58) {
+              en.hp -= 12;
+              if (en.hp <= 0) {
+                inv.enemiesDefeated++;
+                s.score += 300;
+                spawnParticles(s, en.x, en.y, 0, -40, '#ff2a4b', 22, 4, 0.65);
+                addPopup(s, en.x, en.y - 30, 'METEOR CRUSHED ALIEN! +300', '#fde047');
+                inv.enemies.splice(ei, 1);
+              }
+            }
+          }
+          inv.meteors.splice(i, 1);
+        }
+      }
+
+      for (let i = inv.craters.length - 1; i >= 0; i--) {
+        inv.craters[i].life -= dt;
+        if (inv.craters[i].life <= 0) inv.craters.splice(i, 1);
+      }
+
+      // Player Plasma Shots vs Alien Enemies
+      for (let i = inv.playerShots.length - 1; i >= 0; i--) {
+        const sh = inv.playerShots[i];
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        sh.life -= dt;
+
+        let hit = false;
+        for (let ei = inv.enemies.length - 1; ei >= 0; ei--) {
+          const en = inv.enemies[ei];
+          if (Math.hypot(sh.x - en.x, sh.y - en.y) < en.r + sh.r) {
+            en.hp -= sh.dmg;
+            spawnParticles(s, sh.x, sh.y, 0, 0, sh.color, 6, 2.8, 0.25);
+            if (en.hp <= 0) {
+              inv.enemiesDefeated++;
+              const pts = en.kind === 'OVERLORD' ? 1500 : (en.kind === 'TURRET' ? 350 : 250);
+              s.score += pts;
+              s.cash += en.kind === 'OVERLORD' ? 900 : 180;
+              s.shake = en.kind === 'OVERLORD' ? 18 : 8;
+              audio.playMassDriverBoom();
+              spawnParticles(s, en.x, en.y, 0, 0, '#f43f5e', en.kind === 'OVERLORD' ? 42 : 20, 4.5, 0.75);
+              addPopup(s, en.x, en.y - 26, `${en.kind} DESTROYED! +${pts}`, '#10e890');
+              inv.enemies.splice(ei, 1);
+            }
+            hit = true;
+            break;
+          }
+        }
+        if (hit || sh.life <= 0 || sh.x < 0 || sh.x > INV_W || sh.y < 80 || sh.y > INV_GROUND_Y) {
+          inv.playerShots.splice(i, 1);
+        }
+      }
+
+      // Alien Enemy AI & Plasma Fire
+      for (const en of inv.enemies) {
+        en.pulse += dt * 3;
+        en.shootCd -= dt;
+
+        if (en.kind === 'DRONE') {
+          const targetX = en.homeX + Math.sin(s.time * 1.3 + en.pulse) * 140;
+          const targetY = en.homeY + Math.cos(s.time * 1.7 + en.pulse) * 65;
+          en.x += (targetX - en.x) * Math.min(1, dt * 2.2);
+          en.y += (targetY - en.y) * Math.min(1, dt * 2.2);
+        } else if (en.kind === 'OVERLORD') {
+          en.x = 1200 + Math.sin(s.time * 0.7) * 240;
+          en.y = 1360 + Math.cos(s.time * 1.2) * 35;
+        }
+
+        if (inv.subPhase === 'COMBAT' && en.shootCd <= 0) {
+          const dx = p.x - en.x;
+          const dy = p.y - en.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 820) {
+            const baseAng = Math.atan2(dy, dx);
+            if (en.kind === 'OVERLORD') {
+              en.shootCd = 1.95;
+              for (const off of [-0.22, 0, 0.22]) {
+                const a = baseAng + off;
+                inv.enemyShots.push({ x: en.x, y: en.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, r: 7.5, dmg: 10, life: 2.8 });
+              }
+            } else if (en.kind === 'TURRET') {
+              en.shootCd = 2.15;
+              inv.enemyShots.push({ x: en.x, y: en.y - 12, vx: Math.cos(baseAng) * 320, vy: Math.sin(baseAng) * 320, r: 6, dmg: 8, life: 2.6 });
+            } else {
+              en.shootCd = 2.4;
+              inv.enemyShots.push({ x: en.x, y: en.y, vx: Math.cos(baseAng) * 300, vy: Math.sin(baseAng) * 300, r: 5.5, dmg: 7, life: 2.4 });
+            }
+          } else {
+            en.shootCd = 0.6;
+          }
+        }
+      }
+
+      // Enemy Shots vs Player
+      for (let i = inv.enemyShots.length - 1; i >= 0; i--) {
+        const es = inv.enemyShots[i];
+        es.x += es.vx * dt;
+        es.y += es.vy * dt;
+        es.life -= dt;
+        if (Math.hypot(es.x - p.x, es.y - p.y) < p.radius + es.r && p.invuln <= 0 && !inv.freeRoam) {
+          s.hull = Math.max(0, s.hull - es.dmg);
+          p.invuln = 0.45;
+          s.shake = 10;
+          s.flashColor = '#ff2a4b';
+          s.flashAlpha = 0.35;
+          audio.playPenaltyBuzz();
+          spawnParticles(s, p.x, p.y, 0, 0, '#ff2a4b', 12, 3, 0.4);
+          inv.enemyShots.splice(i, 1);
+          if (s.hull <= 0) {
+            triggerGameOver('Tug-Robot destroyed during Xeno-Prime planetary invasion.');
+            return;
+          }
+          continue;
+        }
+        if (es.life <= 0 || es.x < 0 || es.x > INV_W || es.y < 100 || es.y > INV_GROUND_Y) {
+          inv.enemyShots.splice(i, 1);
+        }
+      }
+
+      // Transition to FLAG_READY once all alien defenses fall!
+      if (inv.subPhase === 'COMBAT' && inv.enemies.length === 0) {
+        inv.subPhase = 'FLAG_READY';
+        inv.enemyShots = [];
+        audio.playEarthChime();
+        setBanner(s, 'ALIEN FORCES DEFEATED! FLY TO BEACON & PLANT 🇩🇴 FLAG!', 'normal', 99);
+        addPopup(s, inv.beacon.x, inv.beacon.y - 100, 'CITADEL CLEARED! PLANT DOMINICAN FLAG!', '#10e890');
+      }
+
+      // Victory Flag Animation & Fireworks
+      if (inv.flag.planted) {
+        inv.flag.anim = Math.min(1, inv.flag.anim + dt * 1.4);
+        for (const fw of inv.fireworks) {
+          fw.timer -= dt;
+          if (fw.timer <= 0 && !fw.burst) {
+            fw.burst = true;
+            spawnParticles(s, fw.x, fw.y, 0, -40, fw.color, 26, 4.2, 1.1);
+          }
+        }
+        if (inv.victoryModalTimer > 0 && !inv.freeRoam) {
+          inv.victoryModalTimer -= dt;
+          if (inv.victoryModalTimer <= 0) {
+            triggerVictoryScreen(s);
+          }
+        }
+      }
+
+      // Particles & Popups
+      for (let i = s.particles.length - 1; i >= 0; i--) {
+        const pt = s.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) s.particles.splice(i, 1);
+      }
+      for (let i = s.popups.length - 1; i >= 0; i--) {
+        const pp = s.popups[i];
+        pp.y -= 28 * dt;
+        pp.life -= dt;
+        if (pp.life <= 0) s.popups.splice(i, 1);
+      }
+
+      // Camera tracks Tug-Robot inside alien planet arena
+      const targetCamX = clamp(p.x + p.vx * 0.22, viewW * 0.35, INV_W - viewW * 0.35);
+      const targetCamY = clamp(p.y + 40, 220, INV_GROUND_Y - 120);
+      const targetZoom = clamp(Math.min(viewW / 1040, viewH / 620), 0.72, 1.05);
+      s.camera.x += (targetCamX - s.camera.x) * Math.min(1, dt * 4.8);
+      s.camera.y += (targetCamY - s.camera.y) * Math.min(1, dt * 4.8);
+      s.camera.zoom += (targetZoom - s.camera.zoom) * Math.min(1, dt * 3.5);
+
+      syncHudDom();
+    }
+
     function screenToWorld(sx, sy) {
       const cam = sim.camera;
       return {
         x: (sx - viewW / 2) / cam.zoom + cam.x,
         y: (sy - viewH / 2) / cam.zoom + cam.y
       };
+    }
+
+    function setBtnVisual(btn, icon, htmlLabel) {
+      const ico = btn.querySelector('.b-ico');
+      const lbl = btn.querySelector('.b-lbl');
+      if (ico) ico.textContent = icon;
+      if (lbl) lbl.innerHTML = htmlLabel;
     }
 
     function syncHudDom() {
@@ -2733,18 +3807,85 @@
       elHullBar.style.width = hullPct + '%';
       elHullBar.classList.toggle('bar-low', hullPct < 35);
 
-      elTierLabel.textContent = `TIER ${s.tier} • ${s.tierProgress}/${s.tierQuota}`;
       elScoreVal.textContent = s.score.toLocaleString();
       elCashVal.textContent = '$' + s.cash.toLocaleString();
-
       elAlertBanner.textContent = s.bannerMsg;
       elAlertBanner.className = s.bannerType === 'red' ? 'red' : (s.bannerType === 'warn' ? 'warn' : '');
 
-      // Auto-Harvest Station Pill
+      const controlsLayer = document.getElementById('controlsLayer');
+      const radarLbl = document.getElementById('radarLabel');
+
+      if (s.worldPhase === 'COSMIC_ZOOM') {
+        zoomHud.classList.remove('hidden');
+        if (controlsLayer) controlsLayer.style.display = 'none';
+        if (radarLbl) radarLbl.style.display = 'none';
+        btnAutoHarvest.style.display = 'none';
+        massDriverControls.classList.add('hidden');
+        elPrompt.classList.remove('visible');
+        return;
+      }
+
+      zoomHud.classList.add('hidden');
+      if (controlsLayer) controlsLayer.style.display = '';
+      if (radarLbl) radarLbl.style.display = '';
+
+      if (s.worldPhase === 'PLANET_INVASION') {
+        const inv = s.invasion;
+        elFuelTitle.textContent = 'Plasma Energy';
+        elHullTitle.textContent = 'Robot Hull';
+        btnAutoHarvest.style.display = 'none';
+        massDriverControls.classList.add('hidden');
+
+        if (inv) {
+          elTierLabel.textContent = inv.flag.planted
+            ? `🇩🇴 CLAIMED • ${inv.scrapCollected} SCRAP`
+            : `ALIENS ${inv.enemies.length}/${inv.totalEnemies} • SCRAP ${inv.scrapCollected}`;
+        }
+
+        btnGrab.classList.add('plasma-mode');
+        btnGrab.classList.toggle('active', Boolean(inv && inv.overchargeTimer > 0));
+        setBtnVisual(btnGrab, '🔥', 'Plasma<br/>Cannon');
+
+        const nearBeacon = Boolean(inv && inv.subPhase === 'FLAG_READY' && Math.hypot(s.player.x - inv.beacon.x, s.player.y - inv.beacon.y) < 220);
+        btnScan.classList.add('flag-mode');
+        btnScan.classList.toggle('disabled', !nearBeacon);
+        btnScan.classList.toggle('ready', nearBeacon);
+        setBtnVisual(btnScan, '🇩🇴', 'Plant<br/>Flag');
+
+        btnMassDriver.classList.add('disabled');
+        btnMassDriver.style.display = 'none';
+
+        let prompt = '';
+        if (inv) {
+          if (inv.subPhase === 'REENTRY') {
+            prompt = 'MANUAL RE-ENTRY: STEER DOWN & CATCH WHITE HOLE METEORS • HOLD [BRAKE] TO COOL';
+          } else if (inv.subPhase === 'FLAG_READY') {
+            prompt = nearBeacon
+              ? 'AT CONQUEST BEACON — TAP [PLANT 🇩🇴 FLAG] NOW!'
+              : 'ALL ALIENS DEFEATED! FLY TO THE GREEN CONQUEST BEACON ON GROUND';
+          } else if (inv.overchargeTimer > 0) {
+            prompt = `⚡ MULTIVERSE SCRAP OVERCHARGE (${inv.overchargeTimer.toFixed(1)}s) — TRIPLE PLASMA!`;
+          }
+        }
+        elPrompt.textContent = prompt;
+        elPrompt.classList.toggle('visible', Boolean(prompt));
+        return;
+      }
+
+      // ORBITAL Phase HUD
+      elFuelTitle.textContent = 'Fusion Fuel';
+      elHullTitle.textContent = 'Station Hull';
+      btnAutoHarvest.style.display = '';
+      btnMassDriver.style.display = '';
+      btnGrab.classList.remove('plasma-mode');
+      btnScan.classList.remove('flag-mode');
+      setBtnVisual(btnGrab, '⬡', 'Dyson<br/>Claw');
+      setBtnVisual(btnScan, '⌖', 'X-Ray<br/>Scan');
+
+      elTierLabel.textContent = `TIER ${s.tier} • ${s.tierProgress}/${s.tierQuota}`;
       btnAutoHarvest.classList.toggle('active', s.autoHarvest);
       btnAutoHarvest.textContent = s.autoHarvest ? '🧲 AUTO: ON' : '🧲 AUTO: OFF';
 
-      // Button contextual enable/highlight
       const p = s.player;
       const st = s.station;
       const isAlert = st.mode === 'MASS_DRIVER_AIM';
@@ -2755,7 +3896,6 @@
       btnScan.classList.toggle('ready', st.mode === 'DOCKED');
       btnMassDriver.classList.toggle('disabled', !isAimSub);
 
-      // Mass Driver Sub-Controls (Switch Cannon/Ship + Adjustable Launch Speed)
       massDriverControls.classList.toggle('hidden', !isAlert);
       if (isAlert) {
         const { speedC, fuelCost } = getMassDriverParams(st);
@@ -2768,7 +3908,6 @@
         btnSpeedUp.classList.toggle('disabled', st.speedIdx >= st.speedOptions.length - 1);
       }
 
-      // Contextual helper prompt
       let prompt = '';
       if (isAlert) {
         prompt = isAimSub
@@ -2778,6 +3917,8 @@
         prompt = 'ASTEROID DOCKED — TAP [X-RAY SCAN] TO ANALYZE INTERIOR';
       } else if (p.grabbedId) {
         prompt = 'TOW INTO CENTRAL STATION BAY • HOLD [BRAKE] TO KILL MOMENTUM';
+      } else if (p.tidalStrain > 0.45) {
+        prompt = `TIDAL STRETCH ${p.tidalStrain.toFixed(1)}x — ENTER EVENT HORIZON OR THRUST BACK!`;
       } else if (s.fuel < 22) {
         prompt = 'FUSION FUEL CRITICAL — HOLD [HARVEST] OR TAP [AUTO: ON]';
       }
@@ -2786,11 +3927,30 @@
     }
 
     /* =========================================================================
-       8. CANVAS RENDERER (2D/2.5D DEPTH, PARTICLES, RADAR, EDGE INDICATORS)
+       9. CANVAS RENDERER (ORBITAL / COSMIC_ZOOM / PLANET_INVASION)
        ========================================================================= */
     function render() {
       if (viewW <= 0 || viewH <= 0) return;
       ctx.clearRect(0, 0, viewW, viewH);
+
+      const s = sim;
+      if (!s) return;
+
+      if (s.worldPhase === 'COSMIC_ZOOM') {
+        drawCosmicZoom(s);
+        if (s.flashAlpha > 0) {
+          ctx.fillStyle = s.flashColor;
+          ctx.globalAlpha = s.flashAlpha;
+          ctx.fillRect(0, 0, viewW, viewH);
+          ctx.globalAlpha = 1;
+        }
+        return;
+      }
+
+      if (s.worldPhase === 'PLANET_INVASION') {
+        drawPlanetInvasion(s);
+        return;
+      }
 
       // Deep space gradient backdrop
       const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
@@ -2800,10 +3960,6 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, viewW, viewH);
 
-      const s = sim;
-      if (!s) return;
-
-      // Apply camera transform + shake
       ctx.save();
       const shakeX = (Math.random() - 0.5) * s.shake;
       const shakeY = (Math.random() - 0.5) * s.shake;
@@ -2811,30 +3967,45 @@
       ctx.scale(s.camera.zoom, s.camera.zoom);
       ctx.translate(-s.camera.x, -s.camera.y);
 
-      // 1. Parallax Starfield
+      // 1. Parallax Starfield (with real-time gravitational lensing near Black Hole!)
+      const bh = s.blackHole;
       for (const star of s.stars) {
-        const px = star.x + (s.camera.x - STATION_POS.x) * (1 - star.depth) * 0.45;
-        const py = star.y + (s.camera.y - STATION_POS.y) * (1 - star.depth) * 0.45;
+        let px = star.x + (s.camera.x - STATION_POS.x) * (1 - star.depth) * 0.45;
+        let py = star.y + (s.camera.y - STATION_POS.y) * (1 - star.depth) * 0.45;
         const alpha = 0.45 + 0.45 * Math.sin(s.time * 2.2 + star.twinkle);
+        const starTidal = computeTidalState(px, py, bh);
         ctx.globalAlpha = alpha;
         ctx.fillStyle = star.hue;
-        ctx.beginPath();
-        ctx.arc(px, py, star.r, 0, Math.PI * 2);
-        ctx.fill();
+        if (starTidal.active && starTidal.dist > bh.horizonR * 0.9) {
+          // Tangential Einstein-ring gravitational lensing arc distortion
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(starTidal.angle + Math.PI * 0.5);
+          ctx.scale(starTidal.stretch * 1.45, 0.72);
+          ctx.beginPath();
+          ctx.arc(0, 0, star.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, py, star.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
 
-      // 2. Glowing Sun (Upper-Right Sector)
+      // 2. Glowing Sun & Giant Black Hole (beyond the Sun)
       drawSun(s);
+      drawBlackHole(s);
 
-      // 3. Curved Earth & Atmosphere (Lower Sector)
+      // 3. Curved Earth & Atmosphere
       drawEarth(s);
 
       // 4. Orbital Arena Grid & Orbiting Planets around the Sun
       drawOrbitalGrid(s);
       drawPlanets(s);
 
-      // 5. Space Debris
+      // 5. Space Debris (stretched dynamically by Black Hole gravity)
       for (const deb of s.debris) {
         drawDebris(deb, s);
       }
@@ -2857,12 +4028,12 @@
         drawCapsule(cap);
       }
 
-      // 10. Player NASA Tug-Robot + Dyson Claw Mesh + Harvest Beam
+      // 10. Player NASA Tug-Robot + Real-Time Tidal Spaghettification
       drawPlayer(s);
 
       // 11. Live Mass Driver Projectiles & Relativistic Beams
       for (const pr of s.projectiles) {
-        drawProjectile(pr);
+        drawProjectile(pr, s);
       }
       for (const b of s.beams) {
         drawMassDriverBeam(b);
@@ -2892,7 +4063,6 @@
 
       ctx.restore();
 
-      // Screen Flash overlay
       if (s.flashAlpha > 0) {
         ctx.fillStyle = s.flashColor;
         ctx.globalAlpha = s.flashAlpha;
@@ -2900,10 +4070,7 @@
         ctx.globalAlpha = 1;
       }
 
-      // Off-screen Edge Telemetry Arrows
       drawEdgeIndicators(s);
-
-      // Corner Tactical Radar (top-right below HUD)
       drawCornerRadar(s);
     }
 
@@ -3048,9 +4215,92 @@
       }
     }
 
+    function drawBlackHole(s) {
+      const bh = s.blackHole;
+      ctx.save();
+      ctx.translate(bh.x, bh.y);
+
+      // Subtle Gravitational Lensing Outer Rim
+      const rimGrad = ctx.createRadialGradient(0, 0, bh.horizonR * 1.1, 0, 0, bh.pullR);
+      rimGrad.addColorStop(0, 'rgba(168, 85, 247, 0.24)');
+      rimGrad.addColorStop(0.28, 'rgba(249, 115, 22, 0.14)');
+      rimGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.04)');
+      rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.pullR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Relativistic Polar Plasma Jets
+      ctx.save();
+      ctx.rotate(-0.48);
+      for (const dir of [-1, 1]) {
+        const jetGrad = ctx.createLinearGradient(0, 0, 0, dir * 460);
+        jetGrad.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+        jetGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.22)');
+        jetGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = jetGrad;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(14, 0);
+        ctx.lineTo(44, dir * 460);
+        ctx.lineTo(-44, dir * 460);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Swirling Accretion Disk Rings
+      const rings = [
+        { rx: bh.diskR, ry: bh.diskR * 0.34, col: 'rgba(234, 88, 12, 0.42)', lw: 14, rot: 0.28, spd: 0.8 },
+        { rx: bh.diskR * 0.78, ry: bh.diskR * 0.26, col: 'rgba(251, 146, 60, 0.65)', lw: 10, rot: 0.28, spd: -1.3 },
+        { rx: bh.diskR * 0.54, ry: bh.diskR * 0.19, col: 'rgba(254, 240, 138, 0.85)', lw: 6, rot: 0.28, spd: 2.1 },
+        { rx: bh.diskR * 0.42, ry: bh.diskR * 0.42, col: 'rgba(251, 191, 36, 0.48)', lw: 5, rot: 0, spd: 1.5 }
+      ];
+      for (const rg of rings) {
+        ctx.save();
+        ctx.rotate(rg.rot);
+        ctx.strokeStyle = rg.col;
+        ctx.lineWidth = rg.lw;
+        ctx.setLineDash([48, 16, 22, 12]);
+        ctx.lineDashOffset = -s.time * 90 * rg.spd;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rg.rx, rg.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Photon Sphere Halo & Pitch-Black Event Horizon
+      const photonGrad = ctx.createRadialGradient(0, 0, bh.horizonR * 0.85, 0, 0, bh.horizonR * 1.48);
+      photonGrad.addColorStop(0, '#000000');
+      photonGrad.addColorStop(0.55, '#fef08a');
+      photonGrad.addColorStop(0.75, '#f97316');
+      photonGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = photonGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.horizonR * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.horizonR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.font = '800 12px ui-monospace, monospace';
+      ctx.fillStyle = '#fdba74';
+      ctx.textAlign = 'center';
+      ctx.fillText('GIANT BLACK HOLE • ENTER EVENT HORIZON', 0, bh.horizonR + 124);
+      ctx.restore();
+    }
+
     function drawDebris(deb, s) {
       ctx.save();
       ctx.translate(deb.x, deb.y);
+      applyTidalDeform(ctx, deb.x, deb.y, s.blackHole);
       ctx.rotate(deb.rot);
 
       if (deb.kind === 'FUEL_CELL') {
@@ -3305,6 +4555,7 @@
     function drawAsteroid(a, s) {
       ctx.save();
       ctx.translate(a.x, a.y);
+      applyTidalDeform(ctx, a.x, a.y, s.blackHole);
 
       // Asteroid polygon body
       ctx.save();
@@ -3464,27 +4715,29 @@
 
     function drawPlayer(s) {
       const p = s.player;
+      const inInvasion = s.worldPhase === 'PLANET_INVASION';
+      const inv = s.invasion;
 
       // Tractor / Harvest Cone
       if (input.harvest) {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
-        const cone = ctx.createLinearGradient(0, 0, 210, 0);
-        cone.addColorStop(0, 'rgba(255, 176, 32, 0.55)');
+        const cone = ctx.createLinearGradient(0, 0, 230, 0);
+        cone.addColorStop(0, inInvasion ? 'rgba(56, 189, 248, 0.55)' : 'rgba(255, 176, 32, 0.55)');
         cone.addColorStop(1, 'rgba(0, 240, 255, 0)');
         ctx.fillStyle = cone;
         ctx.beginPath();
         ctx.moveTo(18, 0);
-        ctx.lineTo(210, -88);
-        ctx.lineTo(210, 88);
+        ctx.lineTo(230, -94);
+        ctx.lineTo(230, 94);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
 
-      // Articulated Robotic Dyson Claw Arms connecting Tug to Grabbed Asteroid
-      if (p.grabbedId) {
+      // Articulated Robotic Dyson Claw Arms connecting Tug to Grabbed Asteroid (Orbital mode)
+      if (!inInvasion && p.grabbedId) {
         const ast = s.asteroids.find(a => a.id === p.grabbedId);
         if (ast) {
           const dx = ast.x - p.x;
@@ -3514,14 +4767,41 @@
         }
       }
 
-      // NASA Tug-Robot Chassis
+      // Atmospheric Re-entry Bow-Shock Plasma Shield (Invasion Re-entry)
+      if (inInvasion && inv && inv.reentryHeat > 0.08) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.atan2(p.vy || 1, p.vx));
+        const heat = inv.reentryHeat;
+        ctx.strokeStyle = `rgba(251, 146, 60, ${0.4 + heat * 0.55})`;
+        ctx.lineWidth = 7 + heat * 6;
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(4, 0, 34, -1.15, 1.15);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(254, 240, 138, ${0.5 + heat * 0.4})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(8, 0, 31, -0.95, 0.95);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // NASA Tug-Robot Chassis (with real-time tidal spaghettification in Orbital phase!)
       ctx.save();
       ctx.translate(p.x, p.y);
+      if (!inInvasion) {
+        applyTidalDeform(ctx, p.x, p.y, s.blackHole);
+      }
+      if (inInvasion && p.invuln > 0 && Math.floor(s.time * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
       ctx.rotate(p.angle);
 
       // RCS side pods
       ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#00f0ff';
+      ctx.strokeStyle = (inInvasion && inv && inv.overchargeTimer > 0) ? '#fde047' : '#00f0ff';
       ctx.lineWidth = 2;
       ctx.fillRect(-16, -18, 22, 9);
       ctx.strokeRect(-16, -18, 22, 9);
@@ -3541,15 +4821,15 @@
       ctx.stroke();
 
       // Visor & Fusion Core
-      ctx.fillStyle = '#00f0ff';
+      ctx.fillStyle = inInvasion ? '#e879f9' : '#00f0ff';
       ctx.beginPath();
       ctx.arc(8, 0, 5.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffb020';
       ctx.fillRect(-10, -4, 8, 8);
 
-      // Forward claw prongs
-      ctx.strokeStyle = '#ffb020';
+      // Forward claw prongs / plasma emitter tips
+      ctx.strokeStyle = inInvasion ? '#f472b6' : '#ffb020';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(14, -10); ctx.lineTo(26, -14);
@@ -3559,9 +4839,10 @@
       ctx.restore();
     }
 
-    function drawProjectile(pr) {
+    function drawProjectile(pr, s) {
       ctx.save();
       ctx.translate(pr.x, pr.y);
+      if (s && s.blackHole) applyTidalDeform(ctx, pr.x, pr.y, s.blackHole);
       ctx.rotate(pr.angle);
 
       // Relativistic shock cone
@@ -3614,16 +4895,595 @@
       ctx.restore();
     }
 
+    function alphaWindow(u, a, b, c, d) {
+      if (u <= a || u >= d) return 0;
+      if (u < b) return (u - a) / Math.max(0.001, b - a);
+      if (u > c) return (d - u) / Math.max(0.001, d - c);
+      return 1;
+    }
+
+    function drawCosmicZoom(s) {
+      const u = clamp(s.zoomSeq.t / s.zoomSeq.duration, 0, 1);
+      const cx = viewW * 0.5;
+      const cy = viewH * 0.5;
+      const cd = s.cosmicData;
+
+      // Background cosmos shifts from deep void -> purple cluster -> crimson-indigo Xeno-Prime
+      const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(viewW, viewH) * 0.85);
+      if (u < 0.55) {
+        bg.addColorStop(0, '#0b1026');
+        bg.addColorStop(0.6, '#030614');
+        bg.addColorStop(1, '#010208');
+      } else {
+        bg.addColorStop(0, '#1e092e');
+        bg.addColorStop(0.55, '#09071a');
+        bg.addColorStop(1, '#020208');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Background stars subtly parallaxed
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 90; i++) {
+        const sx = ((i * 197 + u * 240) % viewW);
+        const sy = ((i * 313 + u * 110) % viewH);
+        ctx.globalAlpha = 0.25 + (i % 5) * 0.12;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+      ctx.globalAlpha = 1;
+
+      // Layer 0 (0.00 -> 0.22): Shrinking Solar System & Black Hole
+      const a0 = alphaWindow(u, -0.05, 0.01, 0.12, 0.23);
+      if (a0 > 0.01) {
+        const sc0 = Math.pow(0.05, clamp(u / 0.22, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = a0;
+        ctx.translate(cx, cy);
+        ctx.scale(sc0, sc0);
+        // Sun & orbits shrinking away
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.lineWidth = 4 / sc0;
+        ctx.beginPath(); ctx.arc(-420, 80, 300, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-420, 80, 520, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ffb72b';
+        ctx.beginPath(); ctx.arc(-420, 80, 95, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(-720, 260, 140, 0, Math.PI * 2); ctx.fill();
+        // Black hole at center
+        ctx.fillStyle = '#000';
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Layer 1 (0.10 -> 0.44): Milky Way Spiral Galaxy
+      const a1 = alphaWindow(u, 0.08, 0.18, 0.29, 0.44);
+      if (a1 > 0.01) {
+        const t1 = clamp((u - 0.10) / 0.34, 0, 1);
+        const sc1 = 2.4 * Math.pow(0.07, t1);
+        ctx.save();
+        ctx.globalAlpha = a1;
+        ctx.translate(cx, cy);
+        ctx.scale(sc1, sc1 * 0.72);
+        ctx.rotate(s.time * 0.18);
+
+        const galGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, 220);
+        galGlow.addColorStop(0, 'rgba(255, 240, 185, 0.95)');
+        galGlow.addColorStop(0.35, 'rgba(147, 197, 253, 0.35)');
+        galGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = galGlow;
+        ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI * 2); ctx.fill();
+
+        for (const st of cd.galaxyArms) {
+          ctx.fillStyle = st.hue;
+          ctx.beginPath();
+          ctx.arc(Math.cos(st.ang) * st.r, Math.sin(st.ang) * st.r, st.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        if (u > 0.16 && u < 0.34) {
+          ctx.save();
+          ctx.globalAlpha = a1;
+          ctx.font = '800 11px ui-monospace, monospace';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.textAlign = 'center';
+          ctx.fillText('MILKY WAY SPIRAL GALAXY', cx, cy + 125);
+          ctx.restore();
+        }
+      }
+
+      // Layer 2 (0.28 -> 0.62): Galaxy Cluster & Cosmic Web Filaments
+      const a2 = alphaWindow(u, 0.27, 0.37, 0.50, 0.63);
+      if (a2 > 0.01) {
+        const t2 = clamp((u - 0.28) / 0.34, 0, 1);
+        const sc2 = 1.95 * Math.pow(0.14, t2);
+        ctx.save();
+        ctx.globalAlpha = a2;
+        ctx.translate(cx, cy);
+        ctx.scale(sc2, sc2);
+
+        // Cosmic Web Filament Lines
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.32)';
+        ctx.lineWidth = 2.2 / Math.max(0.25, sc2);
+        for (let i = 0; i < cd.clusterNodes.length; i++) {
+          const n1 = cd.clusterNodes[i];
+          const n2 = cd.clusterNodes[(i + 5) % cd.clusterNodes.length];
+          const n3 = cd.clusterNodes[(i + 11) % cd.clusterNodes.length];
+          ctx.beginPath();
+          ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+          ctx.moveTo(n1.x, n1.y); ctx.lineTo(n3.x, n3.y);
+          ctx.stroke();
+        }
+        for (const n of cd.clusterNodes) {
+          ctx.fillStyle = n.hue;
+          ctx.beginPath();
+          ctx.ellipse(n.x, n.y, n.r * 2.2, n.r, n.x * 0.01, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Layer 3 (0.50 -> 0.84): THE MULTIVERSE (Parallel Universe Bubbles & Brane Pan)
+      const a3 = alphaWindow(u, 0.48, 0.57, 0.75, 0.85);
+      if (a3 > 0.01) {
+        const panT = clamp((u - 0.56) / 0.20, 0, 1);
+        const easePan = panT * panT * (3 - 2 * panT);
+        const focusX = 340 * easePan;
+        const focusY = -180 * easePan;
+        const sc3 = u < 0.70 ? (0.45 + easePan * 0.35) : (0.8 + ((u - 0.70) / 0.15) * 4.2);
+
+        ctx.save();
+        ctx.globalAlpha = a3;
+        ctx.translate(cx, cy);
+        ctx.scale(sc3, sc3);
+        ctx.translate(-focusX, -focusY);
+
+        for (const uv of cd.universes) {
+          const g = ctx.createRadialGradient(uv.x - uv.r * 0.28, uv.y - uv.r * 0.28, uv.r * 0.1, uv.x, uv.y, uv.r);
+          g.addColorStop(0, uv.c1);
+          g.addColorStop(0.65, uv.c2);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(uv.x, uv.y, uv.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = uv.isTarget ? '#fb7185' : (uv.isHome ? '#38bdf8' : 'rgba(255,255,255,0.35)');
+          ctx.lineWidth = uv.isTarget ? 4 / Math.max(1, sc3 * 0.4) : 1.5;
+          ctx.stroke();
+
+          if (uv.isHome || uv.isTarget) {
+            ctx.font = '800 13px ui-monospace, monospace';
+            ctx.fillStyle = uv.isTarget ? '#fecdd3' : '#bae6fd';
+            ctx.textAlign = 'center';
+            ctx.fillText(uv.label, uv.x, uv.y + uv.r + 20);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Layer 4 (0.76 -> 0.94): Diving into Rival Universe Xeno-Prime Galaxy
+      const a4 = alphaWindow(u, 0.75, 0.82, 0.89, 0.96);
+      if (a4 > 0.01) {
+        const t4 = clamp((u - 0.75) / 0.20, 0, 1);
+        const sc4 = 0.22 + t4 * 2.5;
+        ctx.save();
+        ctx.globalAlpha = a4;
+        ctx.translate(cx, cy);
+        ctx.scale(sc4, sc4 * 0.78);
+        ctx.rotate(-s.time * 0.25);
+        for (const st of cd.galaxyArms) {
+          ctx.fillStyle = st.r < 90 ? '#fda4af' : '#c084fc';
+          ctx.beginPath();
+          ctx.arc(Math.cos(st.ang) * st.r, Math.sin(st.ang) * st.r, st.size * 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Layer 5 (0.87 -> 1.00): Alien Planet Homeworld + Blazing Mini White Hole Outside
+      const a5 = alphaWindow(u, 0.86, 0.93, 1.0, 1.05);
+      if (a5 > 0.01) {
+        const t5 = clamp((u - 0.86) / 0.14, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a5;
+        const planetY = viewH + 260 - t5 * 340;
+        const pGrad = ctx.createRadialGradient(cx - 120, planetY - 120, 40, cx, planetY, 440);
+        pGrad.addColorStop(0, '#a855f7');
+        pGrad.addColorStop(0.5, '#6b21a8');
+        pGrad.addColorStop(1, '#1e062c');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath(); ctx.arc(cx, planetY, 440, 0, Math.PI * 2); ctx.fill();
+
+        // Blazing Mini White Hole outside the alien planet!
+        const whY = viewH * 0.28;
+        const whR = 14 + t5 * 34;
+        const whG = ctx.createRadialGradient(cx, whY, 2, cx, whY, whR * 2.5);
+        whG.addColorStop(0, '#ffffff');
+        whG.addColorStop(0.35, '#bae6fd');
+        whG.addColorStop(0.7, 'rgba(192, 132, 252, 0.4)');
+        whG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = whG;
+        ctx.beginPath(); ctx.arc(cx, whY, whR * 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawWhiteHole(s) {
+      const { x, y, r } = WHITE_HOLE_POS;
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pulse = 1 + Math.sin(s.time * 6) * 0.08;
+      const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.9 * pulse);
+      halo.addColorStop(0, '#ffffff');
+      halo.addColorStop(0.28, '#e0f2fe');
+      halo.addColorStop(0.58, 'rgba(56, 189, 248, 0.45)');
+      halo.addColorStop(1, 'rgba(192, 132, 252, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.9 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ejection rays
+      ctx.save();
+      ctx.rotate(-s.time * 1.1);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([14, 14]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.9, r * 0.75, 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '800 11px ui-monospace, monospace';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.textAlign = 'center';
+      ctx.fillText('MINI WHITE HOLE • METEOR SHOWER SOURCE', 0, -r - 18);
+      ctx.restore();
+    }
+
+    function drawDominicanFlag(s, x, y, anim) {
+      if (anim <= 0.01) return;
+      ctx.save();
+      ctx.translate(x, y);
+
+      const poleH = 128 * anim;
+      // Silver Flagpole & Gold Finial
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -poleH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, -poleH - 4, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (anim > 0.35) {
+        const clothW = 86;
+        const clothH = 54;
+        const topY = -poleH + 6;
+        const slices = 12;
+        const sw = clothW / slices;
+
+        // Draw waving Dominican Republic Flag cloth slice-by-slice
+        for (let i = 0; i < slices; i++) {
+          const fx = i * sw;
+          const wave = Math.sin(s.time * 6.5 - i * 0.55) * (2.5 + i * 0.25);
+          const isLeft = i < 5;
+          const isCenterV = i === 5 || i === 6;
+
+          const topColor = isCenterV ? '#FFFFFF' : (isLeft ? '#002D62' : '#CE1126');
+          const botColor = isCenterV ? '#FFFFFF' : (isLeft ? '#CE1126' : '#002D62');
+
+          // Top half
+          ctx.fillStyle = topColor;
+          ctx.fillRect(fx, topY + wave, sw + 0.8, clothH * 0.40);
+          // Horizontal White Cross bar
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(fx, topY + clothH * 0.40 + wave, sw + 0.8, clothH * 0.20);
+          // Bottom half
+          ctx.fillStyle = botColor;
+          ctx.fillRect(fx, topY + clothH * 0.60 + wave, sw + 0.8, clothH * 0.40);
+        }
+
+        // Stylized Dominican Coat of Arms Emblem in center of the white cross
+        const midWave = Math.sin(s.time * 6.5 - 5.5 * 0.55) * 3.8;
+        const ex = clothW * 0.5;
+        const ey = topY + clothH * 0.5 + midWave;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(ex, ey, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(ex - 4.5, ey - 4.5, 9, 9);
+        ctx.fillStyle = '#002D62';
+        ctx.fillRect(ex - 3.5, ey - 3.5, 3.5, 3.5);
+        ctx.fillRect(ex, ey, 3.5, 3.5);
+        ctx.fillStyle = '#CE1126';
+        ctx.fillRect(ex, ey - 3.5, 3.5, 3.5);
+        ctx.fillRect(ex - 3.5, ey, 3.5, 3.5);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(ex - 3.5, ey - 0.8, 7, 1.6);
+        ctx.fillRect(ex - 0.8, ey - 3.5, 1.6, 7);
+
+        ctx.font = '900 12px sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 6;
+        ctx.fillText('🇩🇴 REPÚBLICA DOMINICANA', 42, -poleH - 18);
+        ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+    }
+
+    function drawPlanetInvasion(s) {
+      const inv = s.invasion;
+      if (!inv) return;
+
+      // Sky gradient: deep outer space at top -> violet upper atmosphere -> crimson alien surface sky
+      const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+      sky.addColorStop(0, '#03040f');
+      sky.addColorStop(0.32, '#1a0b2e');
+      sky.addColorStop(0.74, '#3b0d3c');
+      sky.addColorStop(1, '#58112d');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      ctx.save();
+      const shakeX = (Math.random() - 0.5) * s.shake;
+      const shakeY = (Math.random() - 0.5) * s.shake;
+      ctx.translate(viewW / 2 + shakeX, viewH / 2 + shakeY);
+      ctx.scale(s.camera.zoom, s.camera.zoom);
+      ctx.translate(-s.camera.x, -s.camera.y);
+
+      // Upper sky stars & distant ringed alien gas giant
+      ctx.fillStyle = '#f5d0fe';
+      for (let i = 0; i < 85; i++) {
+        const sx = (i * 239) % INV_W;
+        const sy = 50 + ((i * 157) % 620);
+        ctx.globalAlpha = 0.25 + (i % 4) * 0.16;
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+
+      // Upper Atmosphere Re-entry Layer Line
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+      ctx.setLineDash([16, 12]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 460); ctx.lineTo(INV_W, 460);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '800 10px ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(253, 186, 116, 0.72)';
+      ctx.textAlign = 'left';
+      ctx.fillText('UPPER ATMOSPHERE RE-ENTRY ZONE', 90, 448);
+
+      // Mini White Hole outside the alien planet!
+      drawWhiteHole(s);
+
+      // Jagged Alien Ground & Basalt Horizon
+      ctx.fillStyle = '#1e0824';
+      ctx.beginPath();
+      ctx.moveTo(0, INV_H + 100);
+      for (const pt of inv.terrain) ctx.lineTo(pt.x, pt.y);
+      ctx.lineTo(INV_W, INV_H + 100);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#2d0c35';
+      ctx.fillRect(0, INV_GROUND_Y, INV_W, INV_H - INV_GROUND_Y + 120);
+      ctx.strokeStyle = '#c026d3';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, INV_GROUND_Y);
+      ctx.lineTo(INV_W, INV_GROUND_Y);
+      ctx.stroke();
+
+      // Glowing Meteor Craters
+      for (const cr of inv.craters) {
+        ctx.globalAlpha = clamp(cr.life / 3.0, 0, 1);
+        ctx.fillStyle = cr.color;
+        ctx.beginPath();
+        ctx.ellipse(cr.x, cr.y, cr.r, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Conquest Beacon Pad
+      const bcn = inv.beacon;
+      if (inv.subPhase === 'FLAG_READY' || inv.flag.planted) {
+        const pulse = 1 + Math.sin(s.time * 5) * 0.08;
+        ctx.strokeStyle = '#10e890';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(bcn.x, bcn.y, 64 * pulse, 14 * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (!inv.flag.planted) {
+          const beam = ctx.createLinearGradient(bcn.x, bcn.y, bcn.x, bcn.y - 260);
+          beam.addColorStop(0, 'rgba(16, 232, 144, 0.42)');
+          beam.addColorStop(1, 'rgba(16, 232, 144, 0)');
+          ctx.fillStyle = beam;
+          ctx.fillRect(bcn.x - 36, bcn.y - 260, 72, 260);
+          ctx.font = '900 12px ui-monospace, monospace';
+          ctx.fillStyle = '#10e890';
+          ctx.textAlign = 'center';
+          ctx.fillText('PLANT 🇩🇴 FLAG HERE', bcn.x, bcn.y - 46);
+        }
+      }
+
+      // Special Multiverse Scrap Meteor Shower
+      for (const m of inv.meteors) {
+        if (m.trail.length > 1) {
+          ctx.strokeStyle = m.c1;
+          ctx.lineWidth = m.r * 0.7;
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.moveTo(m.trail[0].x, m.trail[0].y);
+          for (const tr of m.trail) ctx.lineTo(tr.x, tr.y);
+          ctx.lineTo(m.x, m.y);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        if (m.beingPulled) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(s.player.x, s.player.y); ctx.stroke();
+        }
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.rot);
+        ctx.fillStyle = m.c1;
+        ctx.strokeStyle = m.c2;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(m.r, 0); ctx.lineTo(0, m.r * 0.75); ctx.lineTo(-m.r, 0); ctx.lineTo(0, -m.r * 0.75);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Alien Forces (Turrets, Interceptor Drones, Overlord Citadel)
+      for (const en of inv.enemies) {
+        ctx.save();
+        ctx.translate(en.x, en.y);
+        if (en.kind === 'TURRET') {
+          ctx.fillStyle = '#4c0519';
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 12, 26, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+          const aimA = Math.atan2(s.player.y - en.y, s.player.x - en.x);
+          ctx.rotate(aimA);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(0, -5, 30, 10);
+        } else if (en.kind === 'DRONE') {
+          ctx.fillStyle = '#3b0764';
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 24, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(0, -4, 8, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // OVERLORD CITADEL CORE
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, en.r + 12 + Math.sin(s.time * 4) * 4, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#1f072b';
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2 + s.time * 0.5;
+            const px = Math.cos(a) * en.r;
+            const py = Math.sin(a) * en.r;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Enemy HP bar
+        const bw = en.kind === 'OVERLORD' ? 92 : 38;
+        const bh = 5;
+        const pct = clamp(en.hp / en.maxHp, 0, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(en.x - bw / 2, en.y - en.r - 16, bw, bh);
+        ctx.fillStyle = en.kind === 'OVERLORD' ? '#f43f5e' : '#fb7185';
+        ctx.fillRect(en.x - bw / 2, en.y - en.r - 16, bw * pct, bh);
+      }
+
+      // Dominican Flag once planted!
+      if (inv.flag.planted) {
+        drawDominicanFlag(s, inv.flag.x, inv.flag.y, inv.flag.anim);
+      }
+
+      // Projectiles (Player Plasma & Alien Shots)
+      for (const sh of inv.playerShots) {
+        ctx.fillStyle = sh.color;
+        ctx.shadowColor = sh.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, sh.r, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      for (const es of inv.enemyShots) {
+        ctx.fillStyle = '#ff2a4b';
+        ctx.shadowColor = '#ff2a4b';
+        ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(es.x, es.y, es.r, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Player Tug-Robot
+      drawPlayer(s);
+
+      // Particles & Floating Popups
+      for (const pt of s.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.font = '800 13px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      for (const pp of s.popups) {
+        ctx.globalAlpha = Math.min(1, pp.life / (pp.maxLife * 0.4));
+        ctx.fillStyle = pp.color;
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 6;
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+
+      if (s.flashAlpha > 0) {
+        ctx.fillStyle = s.flashColor;
+        ctx.globalAlpha = s.flashAlpha;
+        ctx.fillRect(0, 0, viewW, viewH);
+        ctx.globalAlpha = 1;
+      }
+
+      drawEdgeIndicators(s);
+      drawCornerRadar(s);
+    }
+
     function drawEdgeIndicators(s) {
       const targets = [];
-      for (const a of s.asteroids) {
-        if (!a.docked) targets.push({ x: a.x, y: a.y, color: a.isBoss ? '#ff2a4b' : '#ffb020', label: a.isBoss ? 'BOSS' : 'OBJ' });
-      }
-      if (s.player.grabbedId) {
-        targets.push({ x: s.station.x, y: s.station.y, color: '#10e890', label: 'BAY' });
-      }
-      if (s.station.mode === 'MASS_DRIVER_AIM') {
-        targets.push({ x: SUN_POS.x, y: SUN_POS.y, color: '#ffe066', label: 'SUN' });
+      if (s.worldPhase === 'PLANET_INVASION' && s.invasion) {
+        const inv = s.invasion;
+        if (inv.subPhase === 'FLAG_READY') {
+          targets.push({ x: inv.beacon.x, y: inv.beacon.y, color: '#10e890', label: 'FLAG' });
+        } else {
+          for (const en of inv.enemies) {
+            targets.push({ x: en.x, y: en.y, color: en.kind === 'OVERLORD' ? '#f43f5e' : '#fb7185', label: en.kind === 'OVERLORD' ? 'BOSS' : 'ALIEN' });
+          }
+        }
+      } else {
+        targets.push({ x: s.blackHole.x, y: s.blackHole.y, color: '#f97316', label: 'BLACK HOLE' });
+        for (const a of s.asteroids) {
+          if (!a.docked) targets.push({ x: a.x, y: a.y, color: a.isBoss ? '#ff2a4b' : '#ffb020', label: a.isBoss ? 'BOSS' : 'OBJ' });
+        }
+        if (s.player.grabbedId) {
+          targets.push({ x: s.station.x, y: s.station.y, color: '#10e890', label: 'BAY' });
+        }
+        if (s.station.mode === 'MASS_DRIVER_AIM') {
+          targets.push({ x: SUN_POS.x, y: SUN_POS.y, color: '#ffe066', label: 'SUN' });
+        }
       }
 
       const cam = s.camera;
@@ -3672,7 +5532,7 @@
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(4, 14, 28, 0.84)';
       ctx.fill();
-      ctx.strokeStyle = s.station.mode === 'MASS_DRIVER_AIM' ? 'rgba(255, 42, 75, 0.8)' : 'rgba(0, 240, 255, 0.55)';
+      ctx.strokeStyle = (s.worldPhase === 'PLANET_INVASION' || s.station.mode === 'MASS_DRIVER_AIM') ? 'rgba(255, 42, 75, 0.8)' : 'rgba(0, 240, 255, 0.55)';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.clip();
@@ -3694,6 +5554,39 @@
       ctx.lineTo(cx + Math.cos(sweepAng) * r, cy + Math.sin(sweepAng) * r);
       ctx.stroke();
 
+      if (s.worldPhase === 'PLANET_INVASION' && s.invasion) {
+        const inv = s.invasion;
+        const sx = (r * 1.85) / INV_W;
+        const sy = (r * 1.85) / INV_H;
+        const toInv = (wx, wy) => ({
+          x: cx + (wx - INV_W / 2) * sx,
+          y: cy + (wy - INV_H / 2) * sy
+        });
+
+        ctx.fillStyle = 'rgba(192, 38, 211, 0.45)';
+        ctx.fillRect(cx - r, cy + r - 12, r * 2, 12);
+
+        const rwh = toInv(WHITE_HOLE_POS.x, WHITE_HOLE_POS.y);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(rwh.x, rwh.y, 4, 0, Math.PI * 2); ctx.fill();
+
+        for (const en of inv.enemies) {
+          const re = toInv(en.x, en.y);
+          ctx.fillStyle = en.kind === 'OVERLORD' ? '#ff2a4b' : '#fb7185';
+          ctx.beginPath(); ctx.arc(re.x, re.y, en.kind === 'OVERLORD' ? 4 : 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+        if (inv.subPhase === 'FLAG_READY' || inv.flag.planted) {
+          const rb = toInv(inv.beacon.x, inv.beacon.y);
+          ctx.fillStyle = '#10e890';
+          ctx.fillRect(rb.x - 3, rb.y - 3, 6, 6);
+        }
+        const rp = toInv(s.player.x, s.player.y);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        return;
+      }
+
       const scaleX = (r * 1.85) / WORLD_W;
       const scaleY = (r * 1.85) / WORLD_H;
       const toRadar = (wx, wy) => ({
@@ -3708,13 +5601,20 @@
       // Sun dot
       const rs = toRadar(SUN_POS.x, SUN_POS.y);
       ctx.fillStyle = '#ffb020';
-      ctx.beginPath(); ctx.arc(rs.x, rs.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(rs.x, rs.y, 4.2, 0, Math.PI * 2); ctx.fill();
+
+      // Giant Black Hole marker
+      const rbh = toRadar(s.blackHole.x, s.blackHole.y);
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(rbh.x, rbh.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
       // Orbiting Planets
       for (const pl of s.planets) {
         const rpl = toRadar(pl.x, pl.y);
         ctx.fillStyle = pl.color1;
-        ctx.beginPath(); ctx.arc(rpl.x, rpl.y, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(rpl.x, rpl.y, 2.1, 0, Math.PI * 2); ctx.fill();
       }
 
       // Station center
@@ -3754,26 +5654,35 @@
     }
 
     /* =========================================================================
-       9. LIFECYCLE, OVERLAYS & GAME LOOP
+       10. LIFECYCLE, OVERLAYS & GAME LOOP
        ========================================================================= */
     function updateMenuRecords() {
       highScore = Math.max(highScore, loadNumber(STORAGE_KEYS.HIGH_SCORE, 0));
       bestTier = Math.max(bestTier, loadNumber(STORAGE_KEYS.BEST_TIER, 1));
+      multiverseConquered = loadNumber(STORAGE_KEYS.CONQUEST, 0) === 1;
       document.getElementById('menuHighScore').textContent = highScore.toLocaleString();
       document.getElementById('menuBestTier').textContent = 'TIER ' + bestTier;
+      const mc = document.getElementById('menuConquest');
+      if (mc) {
+        mc.textContent = multiverseConquered ? '🇩🇴 CLAIMED' : 'UNCLAIMED';
+        mc.style.color = multiverseConquered ? 'var(--emerald)' : 'var(--amber)';
+      }
     }
     updateMenuRecords();
 
     function startMission() {
       audio.unlock();
       audio.stopSiren();
+      audio.setGravityHum(0);
       elVignette.classList.remove('active');
+      zoomHud.classList.add('hidden');
       sim = createInitialSim();
       appState = STATE.PLAYING;
       startOverlay.classList.add('hidden');
       tutorialOverlay.classList.add('hidden');
       pauseOverlay.classList.add('hidden');
       gameOverOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
       syncHudDom();
     }
 
@@ -3781,7 +5690,9 @@
       appState = STATE.GAME_OVER;
       audio.stopSiren();
       audio.setThruster(0);
+      audio.setGravityHum(0);
       elVignette.classList.remove('active');
+      zoomHud.classList.add('hidden');
 
       if (sim.score > highScore) {
         highScore = sim.score;
@@ -3805,6 +5716,7 @@
       if (appState !== STATE.PLAYING) return;
       appState = STATE.PAUSED;
       audio.setThruster(0);
+      audio.setGravityHum(0);
       audio.stopSiren();
       pauseOverlay.classList.remove('hidden');
     }
@@ -3813,7 +5725,7 @@
       if (appState !== STATE.PAUSED) return;
       appState = STATE.PLAYING;
       pauseOverlay.classList.add('hidden');
-      if (sim && sim.station.mode === 'MASS_DRIVER_AIM') audio.startSiren();
+      if (sim && sim.worldPhase === 'ORBITAL' && sim.station.mode === 'MASS_DRIVER_AIM') audio.startSiren();
     }
 
     // Button listeners
@@ -3845,6 +5757,18 @@
       updateMenuRecords();
     });
 
+    document.getElementById('btnExploreAlien').addEventListener('click', () => {
+      victoryOverlay.classList.add('hidden');
+      if (sim && sim.invasion) {
+        sim.invasion.freeRoam = true;
+        sim.hull = 100;
+        appState = STATE.PLAYING;
+        addPopup(sim, sim.player.x, sim.player.y - 40, 'FREE ROAM • METEOR SHOWER ACTIVE!', '#38bdf8');
+        syncHudDom();
+      }
+    });
+    document.getElementById('btnVictoryRestart').addEventListener('click', startMission);
+
     btnMute.addEventListener('click', () => {
       audio.unlock();
       audio.toggleMute();
@@ -3859,6 +5783,7 @@
     window.__onAndroidPause = () => {
       if (appState === STATE.PLAYING) pauseMission();
       audio.setThruster(0);
+      audio.setGravityHum(0);
       audio.stopSiren();
     };
     window.__onAndroidResume = () => {
@@ -3868,6 +5793,12 @@
       if (!tutorialOverlay.classList.contains('hidden')) {
         tutorialOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden');
+        return true;
+      }
+      if (appState === STATE.VICTORY) {
+        victoryOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        appState = STATE.MENU;
         return true;
       }
       if (appState === STATE.PLAYING) {
