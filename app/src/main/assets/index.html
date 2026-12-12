@@ -229,6 +229,107 @@
     }
     .icon-btn:active { transform: scale(0.93); }
 
+    .pill-btn {
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 176, 32, 0.45);
+      background: var(--hud-glass);
+      color: var(--text-dim);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn.active {
+      border-color: var(--amber);
+      background: rgba(255, 176, 32, 0.22);
+      color: #fff3d6;
+      box-shadow: 0 0 16px rgba(255, 176, 32, 0.45);
+    }
+    .pill-btn:active { transform: scale(0.95); }
+
+    /* Bottom-Center Mass Driver Tactical Strip */
+    #massDriverControls {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(8, 16, 32, 0.9);
+      border: 1px solid rgba(255, 42, 75, 0.65);
+      box-shadow: 0 0 22px rgba(255, 42, 75, 0.28);
+      pointer-events: auto;
+    }
+    #massDriverControls.hidden { display: none; }
+
+    .md-mode-btn {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.16);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .md-mode-btn.pilot {
+      border-color: var(--amber);
+      background: rgba(255, 176, 32, 0.2);
+      color: #ffe9b8;
+    }
+    .md-speed-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .md-speed-box.hidden { display: none; }
+    .md-step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      background: rgba(0, 240, 255, 0.14);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .md-step-btn:active { transform: scale(0.92); }
+    .md-speed-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 68px;
+      line-height: 1.1;
+    }
+    .md-speed-val {
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--cyan);
+    }
+    .md-speed-pwr {
+      font-family: ui-monospace, monospace;
+      font-size: 9px;
+      color: var(--amber);
+    }
+
     /* Contextual Prompt Pill */
     #contextPrompt {
       position: fixed;
@@ -698,6 +799,7 @@
           <span class="stat-value amber" id="cashVal">$0</span>
         </div>
       </div>
+      <button class="pill-btn" id="btnAutoHarvest" aria-label="Toggle Station Auto Harvest">🧲 AUTO: OFF</button>
       <button class="icon-btn" id="btnMute" aria-label="Toggle Sound">🔊</button>
       <button class="icon-btn" id="btnPause" aria-label="Pause Game">❚❚</button>
     </div>
@@ -713,6 +815,18 @@
         <div id="joystickKnob"></div>
       </div>
       <div id="joystickCaption">RCS / AIM</div>
+    </div>
+
+    <div id="massDriverControls" class="hidden">
+      <button class="md-mode-btn" id="btnSwitchMode">🚀 PILOT TUG</button>
+      <div class="md-speed-box" id="mdSpeedBox">
+        <button class="md-step-btn" id="btnSpeedDown" aria-label="Decrease Launch Speed">−</button>
+        <div class="md-speed-readout">
+          <span class="md-speed-val" id="mdSpeedVal">0.10c</span>
+          <span class="md-speed-pwr" id="mdPwrVal">PWR 85%</span>
+        </div>
+        <button class="md-step-btn" id="btnSpeedUp" aria-label="Increase Launch Speed">+</button>
+      </div>
     </div>
 
     <div id="actionCluster">
@@ -775,8 +889,8 @@
         <div class="tut-card">
           <div class="tut-badge amber">◈</div>
           <div>
-            <div class="tut-title">1. Harvest Debris (Refuel)</div>
-            <div class="tut-desc">Hold <b>HARVEST</b> (or <b>H</b>) near space scrap &amp; micrometeorites to refill Fusion Fuel. Avoid blue <b>NASA Satellites</b> or lose points!</div>
+            <div class="tut-title">1. Harvest Debris (Manual or Auto)</div>
+            <div class="tut-desc">Hold <b>HARVEST</b> (<b>H</b>) near scrap to refuel, or toggle <b>AUTO</b> (<b>T</b>) in the top HUD so the Station automatically captures nearby debris while ignoring <b>NASA Satellites</b>.</div>
           </div>
         </div>
         <div class="tut-card">
@@ -796,8 +910,8 @@
         <div class="tut-card">
           <div class="tut-badge red">⚡</div>
           <div>
-            <div class="tut-title">4. Red Alert &amp; 0.1c Mass Driver</div>
-            <div class="tut-desc">Trojan threats (30% &amp; Bosses) trigger <b>RED ALERT</b>. Aim the Mass Driver at the <b>Sun</b> (avoid Earth &amp; satellites) and fire (<b>F</b>)! Uses 85% fuel.</div>
+            <div class="tut-title">4. Red Alert &amp; Mass Driver</div>
+            <div class="tut-desc">Trojans trigger <b>RED ALERT</b>. Adjust launch speed (<b>0.05c–0.25c</b>) to dodge orbiting <b>Planets</b> &amp; satellites, or switch to <b>PILOT TUG</b> (<b>Q</b>) to harvest fuel if battery is low!</div>
           </div>
         </div>
       </div>
@@ -1138,6 +1252,7 @@
     const elPrompt = document.getElementById('contextPrompt');
     const elVignette = document.getElementById('alertVignette');
 
+    const btnAutoHarvest = document.getElementById('btnAutoHarvest');
     const btnMute = document.getElementById('btnMute');
     const btnPause = document.getElementById('btnPause');
     const btnGrab = document.getElementById('btnGrab');
@@ -1145,6 +1260,13 @@
     const btnHarvest = document.getElementById('btnHarvest');
     const btnScan = document.getElementById('btnScan');
     const btnMassDriver = document.getElementById('btnMassDriver');
+    const massDriverControls = document.getElementById('massDriverControls');
+    const btnSwitchMode = document.getElementById('btnSwitchMode');
+    const mdSpeedBox = document.getElementById('mdSpeedBox');
+    const btnSpeedDown = document.getElementById('btnSpeedDown');
+    const btnSpeedUp = document.getElementById('btnSpeedUp');
+    const mdSpeedVal = document.getElementById('mdSpeedVal');
+    const mdPwrVal = document.getElementById('mdPwrVal');
 
     const startOverlay = document.getElementById('startOverlay');
     const tutorialOverlay = document.getElementById('tutorialOverlay');
@@ -1254,6 +1376,7 @@
         flashAlpha: 0,
         flashColor: '#ffffff',
         sunFlare: 0,
+        autoHarvest: false,
         bannerMsg: 'ORBITAL OPS NORMAL',
         bannerType: 'normal',
         bannerOverrideTimer: 0,
@@ -1283,7 +1406,10 @@
           bayRadius: 68,
           targetBayRadius: 68,
           ringAngle: 0,
-          mode: 'IDLE', // IDLE, DOCKED, SCANNING, RED_ALERT, MASS_DRIVER_AIM, FIRING
+          mode: 'IDLE', // IDLE, DOCKED, SCANNING, MASS_DRIVER_AIM
+          aimSubMode: 'AIM', // AIM | PILOT
+          speedOptions: [0.05, 0.10, 0.15, 0.20, 0.25],
+          speedIdx: 1,
           dockedAsteroidId: null,
           scanTimer: 0,
           scanDuration: 1.65,
@@ -1291,14 +1417,55 @@
           cannonAngle: -0.45,
           drones: [],
           aimClear: true,
-          aimWarning: ''
+          aimWarning: '',
+          aimCollisionHint: null
         },
+
+        planets: [
+          {
+            name: 'VULCAN-I',
+            orbitR: 310,
+            r: 26,
+            angle: 0.85,
+            speed: 0.52,
+            x: SUN_POS.x + Math.cos(0.85) * 310,
+            y: SUN_POS.y + Math.sin(0.85) * 310,
+            color1: '#fb923c',
+            color2: '#7c2d12',
+            ring: false
+          },
+          {
+            name: 'AURELIA',
+            orbitR: 540,
+            r: 36,
+            angle: 2.35,
+            speed: -0.34,
+            x: SUN_POS.x + Math.cos(2.35) * 540,
+            y: SUN_POS.y + Math.sin(2.35) * 540,
+            color1: '#38bdf8',
+            color2: '#0f4c81',
+            ring: true
+          },
+          {
+            name: 'KRONOS-B',
+            orbitR: 790,
+            r: 42,
+            angle: 3.75,
+            speed: 0.22,
+            x: SUN_POS.x + Math.cos(3.75) * 790,
+            y: SUN_POS.y + Math.sin(3.75) * 790,
+            color1: '#c084fc',
+            color2: '#3b1d5e',
+            ring: false
+          }
+        ],
 
         stars,
         asteroids: [],
         debris: [],
         satellites: [],
         capsules: [],
+        projectiles: [],
         beams: [],
         particles: [],
         popups: []
@@ -1347,7 +1514,8 @@
         vRot: (Math.random() - 0.5) * 2.5,
         kind,
         fuelValue: kind === 'FUEL_CELL' ? 16 : (kind === 'SCRAP' ? 10 : 7),
-        beingPulled: false
+        beingPulled: false,
+        pulledBy: null
       });
     }
 
@@ -1520,13 +1688,13 @@
     canvas.addEventListener('pointerdown', (e) => {
       audio.unlock();
       if (appState !== STATE.PLAYING || !sim) return;
-      if (sim.station.mode === 'MASS_DRIVER_AIM') {
+      if (sim.station.mode === 'MASS_DRIVER_AIM' && sim.station.aimSubMode === 'AIM') {
         canvasAimPointer = e.pointerId;
         aimCannonTowardScreenPoint(e.clientX, e.clientY);
       }
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (e.pointerId === canvasAimPointer && sim && sim.station.mode === 'MASS_DRIVER_AIM') {
+      if (e.pointerId === canvasAimPointer && sim && sim.station.mode === 'MASS_DRIVER_AIM' && sim.station.aimSubMode === 'AIM') {
         aimCannonTowardScreenPoint(e.clientX, e.clientY);
       }
     });
@@ -1539,6 +1707,69 @@
       const worldPt = screenToWorld(sx, sy);
       sim.station.cannonAngle = Math.atan2(worldPt.y - sim.station.y, worldPt.x - sim.station.x);
     }
+
+    function toggleAutoHarvest() {
+      if (!sim) return;
+      sim.autoHarvest = !sim.autoHarvest;
+      audio.playHarvestBlip();
+      addPopup(
+        sim,
+        sim.station.x,
+        sim.station.y - 96,
+        sim.autoHarvest ? 'STATION AUTO-HARVEST: ON' : 'STATION AUTO-HARVEST: OFF',
+        sim.autoHarvest ? '#ffb020' : '#7ea3bd'
+      );
+      syncHudDom();
+    }
+
+    function toggleAimPilotMode() {
+      if (!sim || sim.station.mode !== 'MASS_DRIVER_AIM') return;
+      const st = sim.station;
+      st.aimSubMode = st.aimSubMode === 'AIM' ? 'PILOT' : 'AIM';
+      canvasAimPointer = null;
+      if (st.aimSubMode === 'PILOT') {
+        addPopup(sim, sim.player.x, sim.player.y - 36, 'TUG PILOT CONTROL ACTIVE', '#00f0ff');
+      } else {
+        addPopup(sim, st.x, st.y - 92, 'MASS DRIVER AIMING ACTIVE', '#ff2a4b');
+      }
+      syncHudDom();
+    }
+
+    function adjustCannonSpeed(delta) {
+      if (!sim || sim.station.mode !== 'MASS_DRIVER_AIM') return;
+      const st = sim.station;
+      const next = clamp(st.speedIdx + delta, 0, st.speedOptions.length - 1);
+      if (next !== st.speedIdx) {
+        st.speedIdx = next;
+        audio.playHarvestBlip();
+        evaluateMassDriverLine();
+        syncHudDom();
+      }
+    }
+
+    btnAutoHarvest.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      if (sim) toggleAutoHarvest();
+    });
+
+    btnSwitchMode.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      if (appState === STATE.PLAYING && sim) toggleAimPilotMode();
+    });
+
+    btnSpeedDown.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      if (appState === STATE.PLAYING && sim) adjustCannonSpeed(-1);
+    });
+
+    btnSpeedUp.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      if (appState === STATE.PLAYING && sim) adjustCannonSpeed(1);
+    });
 
     // Action Buttons
     function bindHoldButton(el, onDown, onUp) {
@@ -1597,6 +1828,13 @@
       if (e.code === 'KeyG' && appState === STATE.PLAYING) triggerGrabClaw();
       if (e.code === 'KeyX' && appState === STATE.PLAYING) triggerScanner();
       if (e.code === 'KeyF' && appState === STATE.PLAYING) triggerMassDriver();
+      if (e.code === 'KeyT' && appState === STATE.PLAYING && !e.repeat) toggleAutoHarvest();
+      if ((e.code === 'KeyQ' || e.code === 'Tab') && appState === STATE.PLAYING && !e.repeat) {
+        if (e.code === 'Tab') e.preventDefault();
+        toggleAimPilotMode();
+      }
+      if (e.code === 'BracketLeft' && appState === STATE.PLAYING) adjustCannonSpeed(-1);
+      if (e.code === 'BracketRight' && appState === STATE.PLAYING) adjustCannonSpeed(1);
     });
     window.addEventListener('keyup', (e) => {
       input.keys[e.code] = false;
@@ -1609,7 +1847,8 @@
        ========================================================================= */
     function triggerGrabClaw() {
       const p = sim.player;
-      if (sim.station.mode === 'MASS_DRIVER_AIM' || sim.station.mode === 'SCANNING') return;
+      const st = sim.station;
+      if (st.mode === 'SCANNING' || (st.mode === 'MASS_DRIVER_AIM' && st.aimSubMode === 'AIM')) return;
 
       if (p.grabbedId) {
         // Release currently grabbed asteroid
@@ -1696,6 +1935,8 @@
       } else {
         // PATH B: ALIEN TROJAN HORSE -> RED ALERT!
         st.mode = 'MASS_DRIVER_AIM';
+        st.aimSubMode = 'AIM';
+        st.aimCollisionHint = null;
         st.armorProgress = 0;
         // Initialize cannon pointing roughly away from Earth toward upper left so player actively aims to Sun
         st.cannonAngle = -2.1;
@@ -1714,10 +1955,22 @@
       }
     }
 
+    function getMassDriverParams(st) {
+      const idx = clamp(st.speedIdx ?? 1, 0, st.speedOptions.length - 1);
+      const speedC = st.speedOptions[idx];
+      const fuelCosts = [65, 85, 90, 95, 98];
+      return {
+        speedC,
+        projSpeed: speedC * 12500, // 0.05c=625px/s (~2.0s to Sun), 0.10c=1250px/s, 0.25c=3125px/s
+        fuelCost: fuelCosts[idx]
+      };
+    }
+
     function evaluateMassDriverLine() {
       const st = sim.station;
       const cos = Math.cos(st.cannonAngle);
       const sin = Math.sin(st.cannonAngle);
+      const { speedC, projSpeed, fuelCost } = getMassDriverParams(st);
 
       // Check ray intersection with Sun
       const toSunX = SUN_POS.x - st.x;
@@ -1725,6 +1978,7 @@
       const projSun = toSunX * cos + toSunY * sin;
       const perpSun = Math.abs(toSunX * (-sin) + toSunY * cos);
       const hitsSun = projSun > 0 && perpSun < SUN_POS.r * 0.92;
+      const sunHitDist = hitsSun ? Math.max(120, projSun - SUN_POS.r * 0.45) : 2200;
 
       // Check ray intersection with Earth
       const toEarthX = EARTH_POS.x - st.x;
@@ -1733,37 +1987,78 @@
       const perpEarth = Math.abs(toEarthX * (-sin) + toEarthY * cos);
       const hitsEarth = projEarth > 0 && perpEarth < EARTH_POS.r * 0.96;
 
-      // Check ray intersection with friendly satellites
-      let hitsSat = false;
-      for (const sat of sim.satellites) {
-        const tsx = sat.x - st.x;
-        const tsy = sat.y - st.y;
-        const pSat = tsx * cos + tsy * sin;
-        const dSat = Math.abs(tsx * (-sin) + tsy * cos);
-        if (pSat > 0 && pSat < 1800 && dSat < sat.radius + 16) {
-          hitsSat = true;
-          break;
+      // Predictive raycast against orbiting Planets & moving NASA Satellites
+      let earliestObs = null;
+
+      for (const pl of sim.planets) {
+        const roughProj = (pl.x - st.x) * cos + (pl.y - st.y) * sin;
+        let t = clamp((roughProj > 0 ? roughProj : pl.orbitR) / projSpeed, 0, 3.6);
+        let px = pl.x, py = pl.y, pDist = 0, perp = 9999;
+        for (let iter = 0; iter < 3; iter++) {
+          const futAng = pl.angle + pl.speed * t;
+          px = SUN_POS.x + Math.cos(futAng) * pl.orbitR;
+          py = SUN_POS.y + Math.sin(futAng) * pl.orbitR;
+          const dx = px - st.x;
+          const dy = py - st.y;
+          pDist = dx * cos + dy * sin;
+          perp = Math.abs(dx * (-sin) + dy * cos);
+          if (pDist > 0) t = pDist / projSpeed;
+        }
+        if (pDist > 60 && pDist < sunHitDist + 80 && perp < pl.r + 14) {
+          if (!earliestObs || pDist < earliestObs.dist) {
+            earliestObs = { kind: 'PLANET', name: pl.name, x: px, y: py, r: pl.r, dist: pDist, t };
+          }
         }
       }
+
+      for (const sat of sim.satellites) {
+        const roughProj = (sat.x - st.x) * cos + (sat.y - st.y) * sin;
+        const t = clamp((roughProj > 0 ? roughProj : 300) / projSpeed, 0, 3.0);
+        const sx = sat.x + sat.vx * t;
+        const sy = sat.y;
+        const dx = sx - st.x;
+        const dy = sy - st.y;
+        const pSat = dx * cos + dy * sin;
+        const dSat = Math.abs(dx * (-sin) + dy * cos);
+        if (pSat > 0 && pSat < Math.min(1850, sunHitDist + 80) && dSat < sat.radius + 16) {
+          if (!earliestObs || pSat < earliestObs.dist) {
+            earliestObs = { kind: 'SAT', name: 'NASA SAT', x: sx, y: sy, r: sat.radius, dist: pSat, t };
+          }
+        }
+      }
+
+      st.aimCollisionHint = earliestObs;
 
       if (hitsEarth) {
         st.aimClear = false;
         st.aimWarning = 'BLOCKED: EARTH IN LINE OF FIRE!';
-      } else if (hitsSat) {
+      } else if (earliestObs && earliestObs.kind === 'PLANET') {
         st.aimClear = false;
-        st.aimWarning = 'CAUTION: NASA SATELLITE IN PATH!';
+        st.aimWarning = `ORBIT BLOCKED: ${earliestObs.name} AT ${speedC.toFixed(2)}c — ADJUST SPEED OR WAIT`;
+      } else if (earliestObs && earliestObs.kind === 'SAT') {
+        st.aimClear = false;
+        st.aimWarning = 'CAUTION: NASA SATELLITE IN PREDICTED PATH!';
+      } else if (sim.fuel < fuelCost) {
+        st.aimClear = hitsSun;
+        st.aimWarning = `LOW BATTERY (${Math.round(sim.fuel)}%/${fuelCost}%) — SWITCH TO SHIP OR LOWER SPEED`;
       } else if (hitsSun) {
         st.aimClear = true;
-        st.aimWarning = 'SOLAR LOCK ACQUIRED — FIRE AT 0.1c!';
+        const eta = (sunHitDist / projSpeed).toFixed(2);
+        st.aimWarning = `SOLAR LOCK (${speedC.toFixed(2)}c • ${eta}s) — READY TO FIRE!`;
       } else {
         st.aimClear = false;
-        st.aimWarning = 'ALIGN CANNON WITH THE SUN';
+        st.aimWarning = `ALIGN CANNON WITH THE SUN (${speedC.toFixed(2)}c)`;
       }
     }
 
     function triggerMassDriver() {
       const st = sim.station;
       if (st.mode !== 'MASS_DRIVER_AIM') return;
+      if (st.aimSubMode !== 'AIM') {
+        audio.playPenaltyBuzz();
+        addPopup(sim, sim.player.x, sim.player.y - 36, 'SWITCH TO AIM CANNON TO FIRE!', '#ffb020');
+        return;
+      }
 
       evaluateMassDriverLine();
 
@@ -1780,89 +2075,64 @@
         return;
       }
 
-      if (sim.fuel < 20) {
+      const { speedC, projSpeed, fuelCost } = getMassDriverParams(st);
+      if (sim.fuel < fuelCost) {
         audio.playPenaltyBuzz();
-        addPopup(sim, st.x, st.y - 90, 'REACTOR TOO LOW (<20%)! HARVEST DEBRIS!', '#ffb020');
+        addPopup(sim, st.x, st.y - 90, `NEED ${fuelCost}% FUEL! PILOT TUG OR AUTO-HARVEST`, '#ffb020');
         return;
       }
 
-      // Fire 0.1c Mass Driver!
+      // Fire Relativistic Mass Driver Capsule!
       audio.stopSiren();
       audio.playMassDriverBoom();
       elVignette.classList.remove('active');
 
-      // Drain 85% Fusion Reactor energy!
-      sim.fuel = Math.max(0, sim.fuel - 85);
+      // Drain Fusion Reactor energy based on chosen launch velocity
+      sim.fuel = Math.max(0, sim.fuel - fuelCost);
       sim.shake = 22;
       sim.flashColor = '#00f0ff';
-      sim.flashAlpha = 0.45;
-
-      // Check if satellite was in the beam
-      for (const sat of sim.satellites) {
-        const tsx = sat.x - st.x;
-        const tsy = sat.y - st.y;
-        const pSat = tsx * cos + tsy * sin;
-        const dSat = Math.abs(tsx * (-sin) + tsy * cos);
-        if (pSat > 0 && pSat < 1800 && dSat < sat.radius + 16) {
-          sim.score = Math.max(0, sim.score - 300);
-          sim.hull = Math.max(0, sim.hull - 10);
-          addPopup(sim, sat.x, sat.y - 30, 'SATELLITE DESTROYED! -300 PTS', '#ff2a4b');
-          spawnParticles(sim, sat.x, sat.y, 0, 0, '#ffb020', 22, 4, 0.7);
-          sat.x = Math.random() < 0.5 ? -80 : WORLD_W + 80; // Respawns on new orbit
-        }
-      }
-
-      // Check Sun Hit
-      const toSunX = SUN_POS.x - st.x;
-      const toSunY = SUN_POS.y - st.y;
-      const projSun = toSunX * cos + toSunY * sin;
-      const perpSun = Math.abs(toSunX * (-sin) + toSunY * cos);
-      const hitsSun = projSun > 0 && perpSun < SUN_POS.r * 0.92;
+      sim.flashAlpha = 0.42;
 
       const ast = sim.asteroids.find(a => a.id === st.dockedAsteroidId);
       const isBoss = ast ? ast.isBoss : false;
+      const muzzleX = st.x + cos * 82;
+      const muzzleY = st.y + sin * 82;
 
-      const endDist = hitsSun ? projSun : 2200;
-      const endX = st.x + cos * endDist;
-      const endY = st.y + sin * endDist;
-
+      // Muzzle electromagnetic flash beam
       sim.beams.push({
-        x1: st.x + cos * 68,
-        y1: st.y + sin * 68,
-        x2: endX,
-        y2: endY,
-        life: 0.75,
-        maxLife: 0.75,
-        hitsSun
+        x1: muzzleX,
+        y1: muzzleY,
+        x2: st.x + cos * 380,
+        y2: st.y + sin * 380,
+        life: 0.36,
+        maxLife: 0.36,
+        hitsSun: false
       });
 
-      if (hitsSun) {
-        sim.sunFlare = 1.0;
-        const pts = isBoss ? 1500 : 750;
-        const money = isBoss ? 1000 : 450;
-        sim.score += pts;
-        sim.cash += money;
-        sim.trojansVaporized++;
-        sim.asteroidsHandled++;
-        advanceTierProgress();
-        addPopup(sim, SUN_POS.x - 120, SUN_POS.y + 80, `0.1c SOLAR INCINERATION! +${pts}`, '#ffb020');
-        setBanner(sim, 'TROJAN VAPORIZED! HARVEST DEBRIS TO RECHARGE REACTOR!', 'warn', 4.0);
-        spawnParticles(sim, endX, endY, 0, 0, '#ffe066', 36, 5, 0.9);
-      } else {
-        // Missed Sun -> Trojan ejected to deep space, smaller score & no boss advance penalty
-        const pts = 200;
-        sim.score += pts;
-        sim.asteroidsHandled++;
-        advanceTierProgress();
-        addPopup(sim, st.x, st.y - 80, 'MISSED SUN — EJECTED TO DEEP SPACE (+200)', '#ffb020');
-        setBanner(sim, 'REACTOR AT CRITICAL! HARVEST SPACE DEBRIS NOW!', 'warn', 3.5);
-      }
+      // Live containment projectile travelling at selected c-fraction
+      sim.projectiles.push({
+        x: muzzleX,
+        y: muzzleY,
+        vx: cos * projSpeed,
+        vy: sin * projSpeed,
+        angle: st.cannonAngle,
+        speedC,
+        r: ast ? clamp(ast.radius * 0.42, 12, 24) : 16,
+        isBoss,
+        life: 4.5
+      });
+
+      spawnParticles(sim, muzzleX, muzzleY, cos * 240, sin * 240, '#00f0ff', 24, 4, 0.55);
+      addPopup(sim, st.x, st.y - 90, `FIRED AT ${speedC.toFixed(2)}c! (-${fuelCost}% FUEL)`, '#00f0ff');
+      setBanner(sim, `CAPSULE LAUNCHED AT ${speedC.toFixed(2)}c — TRACKING TRAJECTORY...`, 'warn', 2.6);
 
       if (ast) {
         sim.asteroids = sim.asteroids.filter(a => a.id !== ast.id);
       }
       st.dockedAsteroidId = null;
       st.mode = 'IDLE';
+      st.aimSubMode = 'AIM';
+      st.aimCollisionHint = null;
       st.targetBayRadius = 68;
       st.drones = [];
       st.armorProgress = 0;
@@ -1913,15 +2183,24 @@
       const p = s.player;
       const st = s.station;
 
+      // Orbiting Planets around the Sun
+      for (const pl of s.planets) {
+        pl.angle += pl.speed * dt;
+        pl.x = SUN_POS.x + Math.cos(pl.angle) * pl.orbitR;
+        pl.y = SUN_POS.y + Math.sin(pl.angle) * pl.orbitR;
+      }
+
       // Station ring rotation & armor animation
       st.ringAngle += dt * (st.mode === 'MASS_DRIVER_AIM' ? 0.15 : 0.45);
       st.bayRadius += (st.targetBayRadius - st.bayRadius) * Math.min(1, dt * 6);
+      const isCannonAiming = st.mode === 'MASS_DRIVER_AIM' && st.aimSubMode === 'AIM';
+
       if (st.mode === 'MASS_DRIVER_AIM') {
         st.armorProgress = Math.min(1, st.armorProgress + dt * 2.4);
         for (const d of st.drones) d.angle += dt * 1.8;
 
-        // Allow aiming Mass Driver cannon with Left Thumbstick!
-        if (iMag > 0.18) {
+        // Allow aiming Mass Driver cannon with Left Thumbstick when in AIM submode
+        if (isCannonAiming && iMag > 0.18) {
           const targetAngle = Math.atan2(iy, ix);
           let diff = targetAngle - st.cannonAngle;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1941,12 +2220,12 @@
         }
       }
 
-      // Player Movement (free-flight unless Mass Driver aiming locks player near station)
+      // Player Movement (free-flight unless AIM submode locks player in escort formation)
       let thrustLevel = 0;
       const grabbedAst = p.grabbedId ? s.asteroids.find(a => a.id === p.grabbedId) : null;
       if (!grabbedAst) p.grabbedId = null;
 
-      if (st.mode !== 'MASS_DRIVER_AIM') {
+      if (!isCannonAiming) {
         const accel = 520;
         if (iMag > 0.08) {
           p.vx += ix * accel * dt;
@@ -1996,6 +2275,19 @@
           p.y = SUN_POS.y + ny * (SUN_POS.r + 55);
           p.vx += nx * 160 * dt;
           p.vy += ny * 160 * dt;
+        }
+        // Gentle repulsion off orbiting planets
+        for (const pl of s.planets) {
+          const dPl = Math.hypot(p.x - pl.x, p.y - pl.y);
+          const minR = pl.r + p.radius + 4;
+          if (dPl < minR) {
+            const nx = (p.x - pl.x) / (dPl || 1);
+            const ny = (p.y - pl.y) / (dPl || 1);
+            p.x = pl.x + nx * minR;
+            p.y = pl.y + ny * minR;
+            p.vx += nx * 130;
+            p.vy += ny * 130;
+          }
         }
       } else {
         // Hold Tug-Robot safely in station escort position during Red Alert aiming
@@ -2064,32 +2356,50 @@
         st.targetBayRadius = 68;
       }
 
-      // Tractor / Harvest Beam (Refueling)
+      // Tractor / Harvest Beam (Manual & Station Auto-Harvest Reactor Mode)
+      for (const deb of s.debris) {
+        deb.beingPulled = false;
+        deb.pulledBy = null;
+      }
+
+      if (s.autoHarvest) {
+        // Station automatically pulls up to 3 nearest debris pieces within 460px (ignores NASA Satellites!)
+        const candidates = [];
+        for (let i = 0; i < s.debris.length; i++) {
+          const deb = s.debris[i];
+          const dS = Math.hypot(deb.x - st.x, deb.y - st.y);
+          if (dS < 460) candidates.push({ deb, dS });
+        }
+        candidates.sort((a, b) => a.dS - b.dS);
+        const activeCount = Math.min(3, candidates.length);
+        for (let k = 0; k < activeCount; k++) {
+          const deb = candidates[k].deb;
+          deb.beingPulled = true;
+          deb.pulledBy = 'STATION';
+          const tx = st.x - deb.x;
+          const ty = st.y - deb.y;
+          const td = Math.hypot(tx, ty) || 1;
+          deb.vx += (tx / td) * 440 * dt;
+          deb.vy += (ty / td) * 440 * dt;
+        }
+      }
+
       if (input.harvest) {
-        // Pull nearby debris toward player & compress into station fuel
-        for (let i = s.debris.length - 1; i >= 0; i--) {
+        // Manual Tug-Robot tractor beam pulls nearby debris
+        for (let i = 0; i < s.debris.length; i++) {
           const deb = s.debris[i];
           const dP = Math.hypot(deb.x - p.x, deb.y - p.y);
           const dS = Math.hypot(deb.x - st.x, deb.y - st.y);
           if (dP < 240 || dS < 180) {
             deb.beingPulled = true;
-            const target = dS < dP ? st : p;
+            const useStation = dS < dP;
+            deb.pulledBy = useStation ? 'STATION' : 'PLAYER';
+            const target = useStation ? st : p;
             const tx = target.x - deb.x;
             const ty = target.y - deb.y;
             const td = Math.hypot(tx, ty) || 1;
             deb.vx += (tx / td) * 520 * dt;
             deb.vy += (ty / td) * 520 * dt;
-            if (td < 32) {
-              s.fuel = Math.min(100, s.fuel + deb.fuelValue);
-              s.score += 35;
-              s.cash += 25;
-              audio.playHarvestBlip();
-              spawnParticles(s, deb.x, deb.y, 0, 0, '#ffb020', 8, 2.5, 0.35);
-              addPopup(s, deb.x, deb.y - 12, `+${deb.fuelValue}% FUEL`, '#ffb020');
-              s.debris.splice(i, 1);
-            }
-          } else {
-            deb.beingPulled = false;
           }
         }
 
@@ -2105,15 +2415,31 @@
             setBanner(s, 'WARNING: DO NOT HARVEST FRIENDLY NASA SATELLITES!', 'warn', 2.2);
           }
         }
-      } else {
-        for (const deb of s.debris) deb.beingPulled = false;
+      }
+
+      // Consume pulled debris when reaching Player or Station compressor
+      for (let i = s.debris.length - 1; i >= 0; i--) {
+        const deb = s.debris[i];
+        if (!deb.beingPulled) continue;
+        const target = deb.pulledBy === 'STATION' ? st : p;
+        const td = Math.hypot(target.x - deb.x, target.y - deb.y);
+        const captureDist = deb.pulledBy === 'STATION' ? 42 : 32;
+        if (td < captureDist) {
+          s.fuel = Math.min(100, s.fuel + deb.fuelValue);
+          s.score += 35;
+          s.cash += 25;
+          audio.playHarvestBlip();
+          spawnParticles(s, deb.x, deb.y, 0, 0, '#ffb020', 8, 2.5, 0.35);
+          addPopup(s, deb.x, deb.y - 12, `+${deb.fuelValue}% FUEL`, '#ffb020');
+          s.debris.splice(i, 1);
+        }
       }
 
       // Update Debris
       s.debrisTimer -= dt;
       if (s.debrisTimer <= 0) {
-        s.debrisTimer = 1.6;
-        if (s.debris.length < 28) spawnDebris(s);
+        s.debrisTimer = s.autoHarvest ? 1.25 : 1.6;
+        if (s.debris.length < (s.autoHarvest ? 34 : 28)) spawnDebris(s);
       }
       for (const deb of s.debris) {
         deb.x += deb.vx * dt;
@@ -2242,6 +2568,111 @@
         }
       }
 
+      // Update Live Mass Driver Projectiles (with sub-stepping so high c-speeds don't tunnel)
+      for (let i = s.projectiles.length - 1; i >= 0; i--) {
+        const pr = s.projectiles[i];
+        pr.life -= dt;
+        let hitDone = false;
+        const steps = 4;
+        const subDt = dt / steps;
+
+        for (let step = 0; step < steps; step++) {
+          pr.x += pr.vx * subDt;
+          pr.y += pr.vy * subDt;
+
+          // Sun Incineration!
+          if (Math.hypot(pr.x - SUN_POS.x, pr.y - SUN_POS.y) < SUN_POS.r * 0.94) {
+            s.sunFlare = 1.0;
+            const pts = pr.isBoss ? 1500 : 750;
+            const money = pr.isBoss ? 1000 : 450;
+            s.score += pts;
+            s.cash += money;
+            s.trojansVaporized++;
+            s.asteroidsHandled++;
+            advanceTierProgress();
+            audio.playMassDriverBoom();
+            addPopup(s, SUN_POS.x - 120, SUN_POS.y + 80, `${pr.speedC.toFixed(2)}c SOLAR INCINERATION! +${pts}`, '#ffb020');
+            setBanner(s, 'TROJAN VAPORIZED! HARVEST DEBRIS TO RECHARGE REACTOR!', 'warn', 3.5);
+            spawnParticles(s, pr.x, pr.y, 0, 0, '#ffe066', 40, 5.5, 0.9);
+            hitDone = true;
+            break;
+          }
+
+          // Orbiting Planet Collision!
+          for (const pl of s.planets) {
+            if (Math.hypot(pr.x - pl.x, pr.y - pl.y) < pl.r + pr.r * 0.45) {
+              s.hull = Math.max(0, s.hull - 15);
+              s.score = Math.max(0, s.score - 250);
+              s.shake = 18;
+              s.flashColor = '#ff2a4b';
+              s.flashAlpha = 0.42;
+              audio.playPenaltyBuzz();
+              audio.playMassDriverBoom();
+              spawnParticles(s, pr.x, pr.y, 0, 0, pl.color1, 32, 4.5, 0.8);
+              addPopup(s, pl.x, pl.y - pl.r - 16, `IMPACTED ${pl.name}! -250 PTS • -15% HULL`, '#ff2a4b');
+              setBanner(s, `PLANET IMPACT ON ${pl.name}! TIME LAUNCH SPEED CAREFULLY!`, 'red', 3.5);
+              s.asteroidsHandled++;
+              advanceTierProgress();
+              if (s.hull <= 0) {
+                triggerGameOver(`Mass Driver capsule devastated ${pl.name} and destabilized orbital security.`);
+                return;
+              }
+              hitDone = true;
+              break;
+            }
+          }
+          if (hitDone) break;
+
+          // Friendly NASA Satellite Collision!
+          for (const sat of s.satellites) {
+            if (Math.hypot(pr.x - sat.x, pr.y - sat.y) < sat.radius + pr.r * 0.5) {
+              s.score = Math.max(0, s.score - 300);
+              s.hull = Math.max(0, s.hull - 10);
+              audio.playPenaltyBuzz();
+              addPopup(s, sat.x, sat.y - 30, 'SATELLITE DESTROYED! -300 PTS', '#ff2a4b');
+              spawnParticles(s, sat.x, sat.y, 0, 0, '#ffb020', 22, 4, 0.7);
+              sat.x = Math.random() < 0.5 ? -80 : WORLD_W + 80;
+              if (s.hull <= 0) {
+                triggerGameOver('Station safety rating collapsed after satellite destruction.');
+                return;
+              }
+            }
+          }
+
+          // Earth Impact Failsafe
+          if (Math.hypot(pr.x - EARTH_POS.x, pr.y - EARTH_POS.y) < EARTH_POS.r) {
+            s.hull = Math.max(0, s.hull - 25);
+            s.score = Math.max(0, s.score - 300);
+            audio.playPenaltyBuzz();
+            spawnParticles(s, pr.x, pr.y, 0, -50, '#ff2a4b', 28, 4, 0.7);
+            addPopup(s, pr.x, pr.y - 30, 'EARTH IMPACT! -25% HULL', '#ff2a4b');
+            if (s.hull <= 0) {
+              triggerGameOver('Mass Driver capsule struck Earth orbit.');
+              return;
+            }
+            hitDone = true;
+            break;
+          }
+        }
+
+        if (hitDone) {
+          s.projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Relativistic wake particles
+        spawnParticles(s, pr.x, pr.y, -pr.vx * 0.12, -pr.vy * 0.12, '#00f0ff', 2, 3.2, 0.22);
+
+        // Deep Space Exit (missed Sun & planets)
+        if (pr.life <= 0 || pr.x < -300 || pr.x > WORLD_W + 300 || pr.y < -300 || pr.y > WORLD_H + 200) {
+          s.score += 200;
+          s.asteroidsHandled++;
+          advanceTierProgress();
+          addPopup(s, st.x, st.y - 75, 'MISSED SUN — EJECTED TO DEEP SPACE (+200)', '#ffb020');
+          s.projectiles.splice(i, 1);
+        }
+      }
+
       // Update Mass Driver Beams
       for (let i = s.beams.length - 1; i >= 0; i--) {
         s.beams[i].life -= dt;
@@ -2263,9 +2694,9 @@
         if (pp.life <= 0) s.popups.splice(i, 1);
       }
 
-      // Update Dynamic Camera (Tracks Tug-Robot, or widens during Mass Driver Aim)
+      // Update Dynamic Camera (Tracks Tug-Robot, or widens during Cannon Aim submode)
       let targetCamX, targetCamY, targetZoom;
-      if (st.mode === 'MASS_DRIVER_AIM') {
+      if (st.mode === 'MASS_DRIVER_AIM' && st.aimSubMode === 'AIM') {
         targetCamX = (st.x + SUN_POS.x) * 0.5 - 80;
         targetCamY = (st.y + SUN_POS.y) * 0.5 + 140;
         targetZoom = clamp(Math.min(viewW / 1850, viewH / 1280), 0.42, 0.72);
@@ -2309,24 +2740,46 @@
       elAlertBanner.textContent = s.bannerMsg;
       elAlertBanner.className = s.bannerType === 'red' ? 'red' : (s.bannerType === 'warn' ? 'warn' : '');
 
+      // Auto-Harvest Station Pill
+      btnAutoHarvest.classList.toggle('active', s.autoHarvest);
+      btnAutoHarvest.textContent = s.autoHarvest ? '🧲 AUTO: ON' : '🧲 AUTO: OFF';
+
       // Button contextual enable/highlight
       const p = s.player;
       const st = s.station;
+      const isAlert = st.mode === 'MASS_DRIVER_AIM';
+      const isAimSub = isAlert && st.aimSubMode === 'AIM';
+
       btnGrab.classList.toggle('active', Boolean(p.grabbedId));
       btnScan.classList.toggle('disabled', st.mode !== 'DOCKED');
       btnScan.classList.toggle('ready', st.mode === 'DOCKED');
-      btnMassDriver.classList.toggle('disabled', st.mode !== 'MASS_DRIVER_AIM');
+      btnMassDriver.classList.toggle('disabled', !isAimSub);
+
+      // Mass Driver Sub-Controls (Switch Cannon/Ship + Adjustable Launch Speed)
+      massDriverControls.classList.toggle('hidden', !isAlert);
+      if (isAlert) {
+        const { speedC, fuelCost } = getMassDriverParams(st);
+        btnSwitchMode.classList.toggle('pilot-on', !isAimSub);
+        btnSwitchMode.textContent = isAimSub ? '🚀 PILOT TUG' : '🎯 AIM CANNON';
+        mdSpeedBox.style.display = isAimSub ? 'flex' : 'none';
+        mdSpeedVal.textContent = speedC.toFixed(2) + 'c';
+        mdPwrVal.textContent = 'PWR ' + fuelCost + '%';
+        btnSpeedDown.classList.toggle('disabled', st.speedIdx <= 0);
+        btnSpeedUp.classList.toggle('disabled', st.speedIdx >= st.speedOptions.length - 1);
+      }
 
       // Contextual helper prompt
       let prompt = '';
-      if (st.mode === 'MASS_DRIVER_AIM') {
-        prompt = st.aimWarning;
+      if (isAlert) {
+        prompt = isAimSub
+          ? st.aimWarning
+          : 'PILOTING TUG-ROBOT — HARVEST DEBRIS, THEN TAP [AIM CANNON]';
       } else if (st.mode === 'DOCKED') {
         prompt = 'ASTEROID DOCKED — TAP [X-RAY SCAN] TO ANALYZE INTERIOR';
       } else if (p.grabbedId) {
         prompt = 'TOW INTO CENTRAL STATION BAY • HOLD [BRAKE] TO KILL MOMENTUM';
       } else if (s.fuel < 22) {
-        prompt = 'FUSION FUEL CRITICAL — HOLD [HARVEST] NEAR SPACE DEBRIS';
+        prompt = 'FUSION FUEL CRITICAL — HOLD [HARVEST] OR TAP [AUTO: ON]';
       }
       elPrompt.textContent = prompt;
       elPrompt.classList.toggle('visible', Boolean(prompt));
@@ -2377,8 +2830,9 @@
       // 3. Curved Earth & Atmosphere (Lower Sector)
       drawEarth(s);
 
-      // 4. Orbital Arena Grid & Satellite Lane Arcs
+      // 4. Orbital Arena Grid & Orbiting Planets around the Sun
       drawOrbitalGrid(s);
+      drawPlanets(s);
 
       // 5. Space Debris
       for (const deb of s.debris) {
@@ -2406,7 +2860,10 @@
       // 10. Player NASA Tug-Robot + Dyson Claw Mesh + Harvest Beam
       drawPlayer(s);
 
-      // 11. Mass Driver 0.1c Relativistic Beams
+      // 11. Live Mass Driver Projectiles & Relativistic Beams
+      for (const pr of s.projectiles) {
+        drawProjectile(pr);
+      }
       for (const b of s.beams) {
         drawMassDriverBeam(b);
       }
@@ -2540,6 +2997,57 @@
       }
     }
 
+    function drawPlanets(s) {
+      for (const pl of s.planets) {
+        // Solar orbit ring
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 196, 120, 0.14)';
+        ctx.setLineDash([8, 12]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(SUN_POS.x, SUN_POS.y, pl.orbitR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Planet sphere with solar illumination gradient
+        const lightAngle = Math.atan2(SUN_POS.y - pl.y, SUN_POS.x - pl.x);
+        const gx = pl.x + Math.cos(lightAngle) * pl.r * 0.35;
+        const gy = pl.y + Math.sin(lightAngle) * pl.r * 0.35;
+        const grad = ctx.createRadialGradient(gx, gy, pl.r * 0.1, pl.x, pl.y, pl.r);
+        grad.addColorStop(0, pl.color1);
+        grad.addColorStop(1, pl.color2);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Atmospheric rim
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Optional planetary ring
+        if (pl.ring) {
+          ctx.save();
+          ctx.translate(pl.x, pl.y);
+          ctx.rotate(-0.38);
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pl.r * 1.68, pl.r * 0.42, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Planet label
+        ctx.font = '800 10px ui-monospace, monospace';
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.textAlign = 'center';
+        ctx.fillText(pl.name, pl.x, pl.y + pl.r + 15);
+        ctx.restore();
+      }
+    }
+
     function drawDebris(deb, s) {
       ctx.save();
       ctx.translate(deb.x, deb.y);
@@ -2568,11 +3076,12 @@
 
       if (deb.beingPulled) {
         ctx.restore();
-        ctx.strokeStyle = 'rgba(255, 176, 32, 0.55)';
-        ctx.lineWidth = 1.5;
+        const target = deb.pulledBy === 'STATION' ? s.station : s.player;
+        ctx.strokeStyle = deb.pulledBy === 'STATION' ? 'rgba(0, 240, 255, 0.58)' : 'rgba(255, 176, 32, 0.58)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(deb.x, deb.y);
-        ctx.lineTo(s.player.x, s.player.y);
+        ctx.lineTo(target.x, target.y);
         ctx.stroke();
       } else {
         ctx.restore();
@@ -2622,6 +3131,19 @@
 
       ctx.save();
       ctx.translate(st.x, st.y);
+
+      // Station Auto-Harvest Reactor Perimeter Ring
+      if (s.autoHarvest) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 176, 32, 0.32)';
+        ctx.setLineDash([10, 10]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 460, s.time * 0.25, s.time * 0.25 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
 
       // Docking Capture Halo
       if (s.player.grabbedId && st.mode === 'IDLE') {
@@ -2726,7 +3248,7 @@
         ctx.stroke();
       }
 
-      // Electromagnetic Mass Driver Cannon Barrel + Aiming Sight
+      // Electromagnetic Mass Driver Cannon Barrel + Predictive Aiming Sight
       if (st.mode === 'MASS_DRIVER_AIM') {
         const cos = Math.cos(st.cannonAngle);
         const sin = Math.sin(st.cannonAngle);
@@ -2741,6 +3263,24 @@
         ctx.lineTo(cos * 2100, sin * 2100);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Predictive intercept ghost marker when a planet or satellite will cross the shot
+        if (st.aimCollisionHint) {
+          const hint = st.aimCollisionHint;
+          const hx = hint.x - st.x;
+          const hy = hint.y - st.y;
+          ctx.strokeStyle = '#ff2a4b';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(hx, hy, hint.r + 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '800 10px ui-monospace, monospace';
+          ctx.fillStyle = '#ff7b90';
+          ctx.textAlign = 'center';
+          ctx.fillText(`INTERCEPT @ ${hint.t.toFixed(2)}s`, hx, hy - hint.r - 16);
+        }
         ctx.restore();
 
         // Railgun Turret Barrel
@@ -3019,6 +3559,37 @@
       ctx.restore();
     }
 
+    function drawProjectile(pr) {
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      ctx.rotate(pr.angle);
+
+      // Relativistic shock cone
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(pr.r + 12, 0);
+      ctx.lineTo(-pr.r * 2.2, -pr.r * 1.1);
+      ctx.lineTo(-pr.r * 2.2, pr.r * 1.1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Containment capsule shell
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Trojan crimson core inside capsule
+      ctx.fillStyle = '#ff2a4b';
+      ctx.beginPath();
+      ctx.arc(0, 0, pr.r * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     function drawMassDriverBeam(b) {
       const t = b.life / b.maxLife;
       ctx.save();
@@ -3033,7 +3604,7 @@
       ctx.lineTo(b.x2, b.y2);
       ctx.stroke();
 
-      // Inner 0.1c white core
+      // Inner relativistic white core
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 9 * t;
       ctx.beginPath();
@@ -3139,6 +3710,13 @@
       ctx.fillStyle = '#ffb020';
       ctx.beginPath(); ctx.arc(rs.x, rs.y, 4.5, 0, Math.PI * 2); ctx.fill();
 
+      // Orbiting Planets
+      for (const pl of s.planets) {
+        const rpl = toRadar(pl.x, pl.y);
+        ctx.fillStyle = pl.color1;
+        ctx.beginPath(); ctx.arc(rpl.x, rpl.y, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+
       // Station center
       const rst = toRadar(STATION_POS.x, STATION_POS.y);
       ctx.fillStyle = '#00f0ff';
@@ -3158,6 +3736,13 @@
         ctx.beginPath();
         ctx.arc(pa.x, pa.y, a.isBoss ? 4 : 2.8, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Live Projectiles
+      ctx.fillStyle = '#00f0ff';
+      for (const pr of s.projectiles) {
+        const rpr = toRadar(pr.x, pr.y);
+        ctx.fillRect(rpr.x - 1.5, rpr.y - 1.5, 3, 3);
       }
 
       // Player dot
@@ -3309,9 +3894,14 @@
       if (appState === STATE.PLAYING) {
         updateSim(dt);
       } else if (sim) {
-        // Gentle star & station rotation behind title overlay
+        // Gentle star, planet & station rotation behind title overlay
         sim.time += dt;
         sim.station.ringAngle += dt * 0.25;
+        for (const pl of sim.planets) {
+          pl.angle += pl.speed * dt * 0.45;
+          pl.x = SUN_POS.x + Math.cos(pl.angle) * pl.orbitR;
+          pl.y = SUN_POS.y + Math.sin(pl.angle) * pl.orbitR;
+        }
       }
       render();
       requestAnimationFrame(frame);
