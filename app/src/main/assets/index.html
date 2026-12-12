@@ -1522,6 +1522,34 @@
       background: linear-gradient(180deg, rgba(146, 64, 14, 0.92), rgba(69, 26, 3, 0.96));
       color: #fef3c7;
     }
+    .mc-btn.update {
+      border-color: #34d399;
+      border-top-color: #a7f3d0;
+      border-bottom-color: #065f46;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.94), rgba(6, 78, 59, 0.98));
+      color: #ecfdf5;
+      text-shadow: 0 2px 0 #022c22;
+    }
+    .conflict-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 10px 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #fef3c7;
+    }
+    .conflict-title {
+      font-weight: 900;
+      color: #fbbf24;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
     .mc-btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1788,6 +1816,7 @@
         <button class="mc-btn primary" id="btnLaunch">🛡️ MODO FIDELIDAD</button>
         <button class="mc-btn sandbox" id="btnLaunchSandbox">⚡ MODO SANDBOX</button>
         <button class="mc-btn news" id="btnOpenNews">📰 NOTICIAS • LOG v1.3.4</button>
+        <button class="mc-btn update" id="btnOpenUpdateModal">📥 ACTUALIZAR APK DIRECTO</button>
 
         <div class="mc-btn-row">
           <button class="mc-btn" id="btnOpenTutorial">📖 MANUAL</button>
@@ -1886,7 +1915,57 @@
         </div>
       </div>
       <div class="btn-row">
-        <button class="cta-btn" id="btnCloseNews">VOLVER AL MENÚ</button>
+        <button class="cta-btn" id="btnNewsGoToUpdate" style="border-color: #34d399; background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(6, 78, 59, 0.55));">📥 ACTUALIZAR APK DIRECTO</button>
+        <button class="cta-btn secondary" id="btnCloseNews">VOLVER AL MENÚ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIRECT APK UPDATER & PACKAGE CONFLICT RESOLVER MODAL -->
+  <div class="overlay hidden" id="updateOverlay">
+    <div class="modal-card" style="max-width: 540px; text-align: left;">
+      <div class="kicker">INSTALADOR &amp; ACTUALIZACIÓN DIRECTA • v1.3.4</div>
+      <h1 style="font-size: 22px; margin-bottom: 6px;">ACTUALIZACIÓN DIRECTA DEL JUEGO</h1>
+
+      <div class="conflict-card">
+        <div class="conflict-title">⚠️ ¿POR QUÉ SALE "CONFLICTO CON EL PAQUETE EXISTENTE"?</div>
+        <div>
+          Este mensaje de Android aparece cuando la versión anterior en tu teléfono fue instalada con una firma o certificado de depuración diferente a la versión actual.
+          <br/><br/>
+          <b>Pasos para actualizar sin perder tu progreso:</b>
+          <ol style="margin: 6px 0 0 16px; padding: 0;">
+            <li>Toca <b>"Copiar Respaldo"</b> abajo para guardar tu progreso de campaña en el portapapeles.</li>
+            <li>Desinstala la versión anterior de tu teléfono (se hace <b>una sola vez</b>).</li>
+            <li>Instala este nuevo APK. ¡A partir de aquí, todas las actualizaciones futuras se instalarán directo sin ningún conflicto!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div style="background: rgba(8, 16, 32, 0.85); border: 1px solid rgba(0, 240, 255, 0.35); border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+        <div style="font-size: 11px; font-weight: 800; color: #93c5fd; margin-bottom: 6px; text-transform: uppercase;">
+          Repositorio GitHub de Lanzamientos APK:
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <input type="text" id="apkRepoInput" value="jakegamerpro7/Orbital-Interceptor-Dyson-Protocol" style="flex: 1; background: rgba(3, 7, 18, 0.9); border: 1px solid rgba(0, 240, 255, 0.45); border-radius: 6px; color: #fff; padding: 6px 10px; font-size: 12px; font-family: monospace;" />
+          <button class="cta-btn secondary" id="btnSaveApkRepo" style="min-height: 36px; padding: 6px 12px; font-size: 11px;">GUARDAR</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="flex-direction: column; gap: 8px;">
+        <button class="cta-btn" id="btnDownloadLatestApk" style="width: 100%; border-color: #34d399; background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(6, 78, 59, 0.55));">
+          🌐 DESCARGAR APK DIRECTO (GITHUB RELEASES)
+        </button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%;">
+          <button class="cta-btn secondary" id="btnQuickBackupSave" style="padding: 8px 10px; font-size: 11px;">
+            📋 COPIAR RESPALDO
+          </button>
+          <button class="cta-btn secondary" id="btnQuickRestoreSave" style="padding: 8px 10px; font-size: 11px;">
+            📥 RESTAURAR RESPALDO
+          </button>
+        </div>
+        <button class="cta-btn secondary" id="btnCloseUpdateModal" style="width: 100%;">
+          VOLVER AL MENÚ
+        </button>
       </div>
     </div>
   </div>
@@ -9174,6 +9253,91 @@
     });
 
     const newsOverlay = document.getElementById('newsOverlay');
+    const updateOverlay = document.getElementById('updateOverlay');
+    const APK_REPO_KEY = 'orbital_interceptor_github_repo';
+    const apkRepoInput = document.getElementById('apkRepoInput');
+    if (apkRepoInput) {
+      const savedRepo = localStorage.getItem(APK_REPO_KEY);
+      if (savedRepo) apkRepoInput.value = savedRepo;
+    }
+
+    function openUrlInBrowser(url) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.openBrowser === 'function') {
+        window.AndroidBridge.openBrowser(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
+    document.getElementById('btnSaveApkRepo')?.addEventListener('click', () => {
+      if (apkRepoInput && apkRepoInput.value.trim()) {
+        localStorage.setItem(APK_REPO_KEY, apkRepoInput.value.trim());
+        alert('Repositorio guardado: ' + apkRepoInput.value.trim());
+      }
+    });
+
+    document.getElementById('btnOpenUpdateModal')?.addEventListener('click', () => {
+      audio.unlock();
+      startOverlay.classList.add('hidden');
+      if (updateOverlay) updateOverlay.classList.remove('hidden');
+    });
+    document.getElementById('btnNewsGoToUpdate')?.addEventListener('click', () => {
+      if (newsOverlay) newsOverlay.classList.add('hidden');
+      if (updateOverlay) updateOverlay.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseUpdateModal')?.addEventListener('click', () => {
+      if (updateOverlay) updateOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    });
+
+    document.getElementById('btnDownloadLatestApk')?.addEventListener('click', () => {
+      audio.unlock();
+      const repo = (apkRepoInput && apkRepoInput.value.trim()) || 'jakegamerpro7/Orbital-Interceptor-Dyson-Protocol';
+      const cleanRepo = repo.replace(/^https?:\/\/github\.com\//i, '').replace(/\/$/, '');
+      const releaseUrl = 'https://github.com/' + cleanRepo + '/releases/latest';
+      openUrlInBrowser(releaseUrl);
+    });
+
+    document.getElementById('btnQuickBackupSave')?.addEventListener('click', () => {
+      audio.unlock();
+      const currentSave = readCampaignSave() || (window.ORBITAL_V13_ADMIN ? window.ORBITAL_V13_ADMIN.readAdminSave() : null) || {
+        v: 130,
+        savedAt: Date.now(),
+        score: highScore,
+        tier: bestTier,
+        cash: 1000,
+        scrapCargo: 0
+      };
+      const jsonStr = JSON.stringify(currentSave, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr).then(() => {
+          alert('✅ ¡Respaldo de partida copiado al portapapeles!\n\nGuárdalo en una nota. Puedes desinstalar la versión anterior e instalar la nueva sin perder tu progreso.');
+        }).catch(() => {
+          prompt('Copia este texto para respaldar tu partida:', jsonStr);
+        });
+      } else {
+        prompt('Copia este texto para respaldar tu partida:', jsonStr);
+      }
+    });
+
+    document.getElementById('btnQuickRestoreSave')?.addEventListener('click', () => {
+      audio.unlock();
+      const raw = prompt('Pega aquí el texto JSON de tu partida respaldada:');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          localStorage.setItem(STORAGE_KEYS.CAMPAIGN_SAVE, JSON.stringify(parsed));
+          if (sim) applySavedCampaignToSim(sim, parsed);
+          updateMenuRecords();
+          alert('✅ ¡Partida restaurada con éxito!');
+        } else {
+          alert('❌ El texto no contiene un formato de partida válido.');
+        }
+      } catch (e) {
+        alert('❌ Error al procesar el texto: formato JSON inválido.');
+      }
+    });
     const MENU_SPLASH_LIST = [
       '¡Marte Free-Roam!',
       '¡Edición v1.3.4!',
@@ -9267,6 +9431,11 @@
       }
       if (newsOverlay && !newsOverlay.classList.contains('hidden')) {
         newsOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        return true;
+      }
+      if (updateOverlay && !updateOverlay.classList.contains('hidden')) {
+        updateOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden');
         return true;
       }

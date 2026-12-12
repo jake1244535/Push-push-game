@@ -2,13 +2,18 @@ package com.example
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -108,6 +113,23 @@ fun OrbitalGameScreen(onExitRequested: () -> Unit) {
       }
 
       webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(
+          view: WebView?,
+          request: WebResourceRequest?
+        ): Boolean {
+          val url = request?.url?.toString() ?: return false
+          if (url.startsWith("http://") || url.startsWith("https://")) {
+            try {
+              val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              }
+              context.startActivity(intent)
+              return true
+            } catch (_: Exception) {}
+          }
+          return false
+        }
+
         override fun onRenderProcessGone(
           view: WebView?,
           detail: RenderProcessGoneDetail?
@@ -122,6 +144,33 @@ fun OrbitalGameScreen(onExitRequested: () -> Unit) {
           return true
         }
       }
+
+      setDownloadListener { url, _, _, _, _ ->
+        if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+          try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+          } catch (_: Exception) {}
+        }
+      }
+
+      class AndroidAppBridge(private val ctx: Context) {
+        @JavascriptInterface
+        fun openBrowser(url: String?) {
+          if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+            try {
+              val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              }
+              ctx.startActivity(intent)
+            } catch (_: Exception) {}
+          }
+        }
+      }
+      addJavascriptInterface(AndroidAppBridge(context), "AndroidBridge")
+
       loadUrl("file:///android_asset/index.html")
     }
   }
