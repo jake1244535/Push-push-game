@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Orbital Interceptor: Dyson Protocol</title>
+  <style>
+    :root {
+      --bg-void: #030712;
+      --hud-glass: rgba(8, 16, 32, 0.78);
+      --hud-border: rgba(0, 240, 255, 0.34);
+      --cyan: #00f0ff;
+      --amber: #ffb020;
+      --crimson: #ff2a4b;
+      --emerald: #10e890;
+      --text-main: #e6f6ff;
+      --text-dim: #7ea3bd;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Red Alert Screen Vignette */
+    #alertVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 48%, rgba(255, 42, 75, 0.42) 100%);
+      transition: opacity 0.25s ease;
+    }
+    #alertVignette.active {
+      animation: alertPulse 0.75s infinite alternate ease-in-out;
+    }
+    @keyframes alertPulse {
+      from { opacity: 0.35; }
+      to { opacity: 0.92; }
+    }
+
+    /* TOP HUD */
+    #topHud {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-panel {
+      background: var(--hud-glass);
+      border: 1px solid var(--hud-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.12), inset 0 0 10px rgba(0, 240, 255, 0.05);
+    }
+
+    .gauge-box {
+      min-width: 136px;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: var(--text-dim);
+    }
+
+    .gauge-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.12s linear, background-color 0.2s ease;
+    }
+
+    .bar-fuel {
+      background: linear-gradient(90deg, #ff8800, #ffb020, #ffe066);
+      box-shadow: 0 0 10px rgba(255, 176, 32, 0.65);
+    }
+
+    .bar-integrity {
+      background: linear-gradient(90deg, #00b8d4, #00f0ff, #10e890);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.55);
+    }
+
+    .bar-low {
+      background: linear-gradient(90deg, #ff1e42, #ff5e78) !important;
+      box-shadow: 0 0 12px rgba(255, 42, 75, 0.85) !important;
+    }
+
+    /* Alert Status Banner */
+    #alertBanner {
+      flex: 1;
+      max-width: 340px;
+      text-align: center;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(6, 18, 34, 0.84);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    #alertBanner.warn {
+      color: var(--amber);
+      border-color: rgba(255, 176, 32, 0.7);
+      background: rgba(34, 22, 6, 0.85);
+      text-shadow: 0 0 10px rgba(255, 176, 32, 0.6);
+    }
+    #alertBanner.red {
+      color: #fff;
+      border-color: var(--crimson);
+      background: rgba(130, 10, 28, 0.88);
+      box-shadow: 0 0 22px rgba(255, 42, 75, 0.75);
+      animation: bannerFlash 0.55s infinite alternate;
+    }
+    @keyframes bannerFlash {
+      from { transform: scale(1); box-shadow: 0 0 14px rgba(255, 42, 75, 0.6); }
+      to { transform: scale(1.02); box-shadow: 0 0 28px rgba(255, 42, 75, 0.95); }
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.15;
+    }
+    .stat-label {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .stat-value.amber { color: var(--amber); }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--hud-border);
+      background: var(--hud-glass);
+      color: var(--cyan);
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* Contextual Prompt Pill */
+    #contextPrompt {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(5, 16, 30, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #d8f8ff;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+    #contextPrompt.visible { opacity: 1; }
+
+    /* Corner Radar Frame (drawn on canvas, positioned top-right below HUD) */
+    #radarLabel {
+      position: fixed;
+      top: 60px;
+      right: max(12px, env(safe-area-inset-right));
+      width: 112px;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: rgba(0, 240, 255, 0.72);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* TOUCH CONTROLS */
+    #controlsLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    /* Left Virtual Thumbstick */
+    #joystickZone {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      width: 146px;
+      height: 146px;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystickBase {
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, rgba(6, 18, 36, 0.65) 72%);
+      border: 2px solid rgba(0, 240, 255, 0.42);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.16), inset 0 0 18px rgba(0, 240, 255, 0.1);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystickBase::before {
+      content: '';
+      position: absolute;
+      width: 68%;
+      height: 68%;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 240, 255, 0.25);
+    }
+
+    #joystickKnob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #8ff8ff, #00c4d8 65%, #005b73 100%);
+      border: 2px solid #d4fcff;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.75);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    #joystickCaption {
+      position: absolute;
+      bottom: -4px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: rgba(0, 240, 255, 0.75);
+      text-shadow: 0 1px 4px #000;
+      pointer-events: none;
+    }
+
+    /* Right Action Buttons Cluster */
+    #actionCluster {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      right: max(14px, env(safe-area-inset-right));
+      width: 248px;
+      height: 174px;
+      pointer-events: none;
+    }
+
+    .act-btn {
+      position: absolute;
+      pointer-events: auto;
+      touch-action: none;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 240, 255, 0.55);
+      background: radial-gradient(circle at 35% 25%, rgba(18, 42, 74, 0.9), rgba(5, 13, 28, 0.92));
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 240, 255, 0.18);
+      transition: transform 0.08s ease, box-shadow 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .act-btn .b-ico {
+      font-size: 16px;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+    .act-btn .b-lbl {
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+
+    .act-btn.pressed, .act-btn.active {
+      transform: scale(0.92);
+      border-color: #ffffff;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.85), inset 0 0 14px rgba(0, 240, 255, 0.45);
+    }
+
+    .act-btn.disabled {
+      opacity: 0.36;
+      filter: grayscale(0.6);
+    }
+
+    /* Specific ergonomic button layout */
+    #btnGrab {
+      width: 72px; height: 72px;
+      right: 4px; bottom: 8px;
+      border-color: rgba(0, 240, 255, 0.78);
+    }
+    #btnGrab.active {
+      border-color: var(--emerald);
+      box-shadow: 0 0 24px rgba(16, 232, 144, 0.85);
+    }
+
+    #btnBrake {
+      width: 62px; height: 62px;
+      right: 84px; bottom: 6px;
+      border-color: rgba(110, 200, 255, 0.65);
+    }
+
+    #btnHarvest {
+      width: 64px; height: 64px;
+      right: 154px; bottom: 26px;
+      border-color: rgba(255, 176, 32, 0.75);
+    }
+    #btnHarvest.active {
+      border-color: var(--amber);
+      box-shadow: 0 0 24px rgba(255, 176, 32, 0.9);
+    }
+
+    #btnScan {
+      width: 64px; height: 64px;
+      right: 8px; bottom: 90px;
+      border-color: rgba(16, 232, 144, 0.78);
+    }
+    #btnScan.ready:not(.disabled) {
+      animation: readyPulse 0.8s infinite alternate;
+    }
+    @keyframes readyPulse {
+      from { box-shadow: 0 0 12px rgba(16, 232, 144, 0.5); }
+      to { box-shadow: 0 0 26px rgba(16, 232, 144, 1); transform: scale(1.04); }
+    }
+
+    #btnMassDriver {
+      width: 74px; height: 74px;
+      right: 86px; bottom: 80px;
+      border-color: var(--crimson);
+      background: radial-gradient(circle at 35% 25%, rgba(120, 12, 32, 0.92), rgba(32, 4, 12, 0.95));
+      color: #ffe3e8;
+    }
+    #btnMassDriver:not(.disabled) {
+      animation: fireReadyPulse 0.6s infinite alternate;
+    }
+    @keyframes fireReadyPulse {
+      from { box-shadow: 0 0 14px rgba(255, 42, 75, 0.65); }
+      to { box-shadow: 0 0 30px rgba(255, 42, 75, 1); transform: scale(1.05); }
+    }
+
+    /* OVERLAYS (START, TUTORIAL, PAUSE, GAME OVER) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(6, 15, 32, 0.78), rgba(2, 5, 14, 0.94));
+      backdrop-filter: blur(8px);
+    }
+    .overlay.hidden { display: none; }
+
+    .modal-card {
+      width: min(740px, 94vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(10, 22, 44, 0.94), rgba(5, 10, 22, 0.96));
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 16px;
+      padding: 20px 26px;
+      box-shadow: 0 0 42px rgba(0, 240, 255, 0.2), inset 0 0 24px rgba(0, 240, 255, 0.06);
+      text-align: center;
+    }
+
+    .modal-card.danger {
+      border-color: rgba(255, 42, 75, 0.65);
+      box-shadow: 0 0 42px rgba(255, 42, 75, 0.26);
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3.6vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+    }
+
+    .subtitle {
+      margin: 0 auto 14px;
+      max-width: 580px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #b7d7ec;
+    }
+
+    .record-strip {
+      display: inline-flex;
+      gap: 20px;
+      padding: 8px 18px;
+      border-radius: 10px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      margin-bottom: 16px;
+    }
+
+    .record-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .cta-btn {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: 1px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 200, 230, 0.28), rgba(0, 120, 180, 0.45));
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+    }
+    .cta-btn:active { transform: scale(0.96); }
+
+    .cta-btn.secondary {
+      border-color: rgba(255, 176, 32, 0.65);
+      background: rgba(255, 176, 32, 0.12);
+      color: var(--amber);
+      box-shadow: none;
+    }
+
+    /* Visual Tutorial Grid */
+    .tut-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0 14px;
+      text-align: left;
+    }
+    .tut-card {
+      background: rgba(8, 20, 40, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .tut-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      background: rgba(0, 240, 255, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+    }
+    .tut-badge.amber { background: rgba(255, 176, 32, 0.16); color: var(--amber); border-color: rgba(255, 176, 32, 0.45); }
+    .tut-badge.green { background: rgba(16, 232, 144, 0.16); color: var(--emerald); border-color: rgba(16, 232, 144, 0.45); }
+    .tut-badge.red { background: rgba(255, 42, 75, 0.2); color: var(--crimson); border-color: rgba(255, 42, 75, 0.55); }
+
+    .tut-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+    .tut-desc {
+      font-size: 11px;
+      line-height: 1.35;
+      color: #a9cbe0;
+    }
+
+    /* Stats Grid on Game Over */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+    .stat-tile .t-val {
+      font-family: ui-monospace, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .stat-tile .t-lbl {
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    @media (max-height: 410px) {
+      .modal-card { padding: 14px 18px; }
+      .tut-grid { gap: 7px; margin: 8px 0; }
+      .tut-card { padding: 7px 9px; }
+      #joystickZone { width: 128px; height: 128px; }
+      #joystickBase { width: 108px; height: 108px; }
+      #joystickKnob { width: 46px; height: 46px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="alertVignette"></div>
+
+  <!-- TOP TELEMETRY HUD -->
+  <div id="topHud">
+    <div class="hud-group">
+      <div class="hud-panel gauge-box">
+        <div class="gauge-header">
+          <span>Fusion Fuel</span>
+          <span class="gauge-val" id="fuelVal">100%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill bar-fuel" id="fuelBar"></div></div>
+      </div>
+
+      <div class="hud-panel gauge-box">
+        <div class="gauge-header">
+          <span>Station Hull</span>
+          <span class="gauge-val" id="hullVal">100%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill bar-integrity" id="hullBar"></div></div>
+      </div>
+    </div>
+
+    <div id="alertBanner">ORBITAL OPS NORMAL</div>
+
+    <div class="hud-group">
+      <div class="hud-panel score-box">
+        <div class="stat-chip">
+          <span class="stat-label" id="tierLabel">TIER 1 • 0/3</span>
+          <span class="stat-value" id="scoreVal">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Credits</span>
+          <span class="stat-value amber" id="cashVal">$0</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="btnMute" aria-label="Toggle Sound">🔊</button>
+      <button class="icon-btn" id="btnPause" aria-label="Pause Game">❚❚</button>
+    </div>
+  </div>
+
+  <div id="contextPrompt"></div>
+  <div id="radarLabel">TACTICAL RADAR</div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="controlsLayer">
+    <div id="joystickZone">
+      <div id="joystickBase">
+        <div id="joystickKnob"></div>
+      </div>
+      <div id="joystickCaption">RCS / AIM</div>
+    </div>
+
+    <div id="actionCluster">
+      <button class="act-btn" id="btnHarvest" aria-label="Scan and Harvest">
+        <span class="b-ico">◈</span>
+        <span class="b-lbl">Harvest<br/>Debris</span>
+      </button>
+      <button class="act-btn" id="btnBrake" aria-label="Retro Brake">
+        <span class="b-ico">◄►</span>
+        <span class="b-lbl">Brake<br/>Thrust</span>
+      </button>
+      <button class="act-btn" id="btnGrab" aria-label="Dyson Claw Grab">
+        <span class="b-ico">⬡</span>
+        <span class="b-lbl">Dyson<br/>Claw</span>
+      </button>
+      <button class="act-btn disabled" id="btnScan" aria-label="Orbital X-Ray Scanner">
+        <span class="b-ico">⌖</span>
+        <span class="b-lbl">X-Ray<br/>Scan</span>
+      </button>
+      <button class="act-btn disabled" id="btnMassDriver" aria-label="Fire Mass Driver">
+        <span class="b-ico">⚡</span>
+        <span class="b-lbl">Mass<br/>Driver</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- START SCREEN OVERLAY -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal-card">
+      <div class="kicker">NASA ORBITAL DEFENSE DIVISION • DYSON PROTOCOL</div>
+      <h1>ORBITAL INTERCEPTOR</h1>
+      <p class="subtitle">
+        Pilot the orbital Tug-Robot around the Metamorphic Refinery Station. Capture incoming asteroids with your Dyson Claw, X-Ray scan payloads, drop safe resources to Earth, and vaporize Trojan alien ships into the Sun at 0.1c.
+      </p>
+      <div class="record-strip">
+        <div class="record-item">
+          <span class="stat-label">High Score</span>
+          <span class="stat-value" id="menuHighScore">0</span>
+        </div>
+        <div class="record-item">
+          <span class="stat-label">Best Tier</span>
+          <span class="stat-value amber" id="menuBestTier">TIER 1</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="cta-btn" id="btnLaunch">LAUNCH MISSION</button>
+        <button class="cta-btn secondary" id="btnOpenTutorial">FLIGHT MANUAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISUAL TUTORIAL OVERLAY -->
+  <div class="overlay hidden" id="tutorialOverlay">
+    <div class="modal-card">
+      <div class="kicker">TACTICAL FLIGHT BRIEFING</div>
+      <h1 style="font-size: 22px;">DYSON PROTOCOL OPERATIONS</h1>
+      <div class="tut-grid">
+        <div class="tut-card">
+          <div class="tut-badge amber">◈</div>
+          <div>
+            <div class="tut-title">1. Harvest Debris (Refuel)</div>
+            <div class="tut-desc">Hold <b>HARVEST</b> near space scrap &amp; micrometeorites to refill Fusion Fuel. Avoid blue <b>NASA Satellites</b> or lose points!</div>
+          </div>
+        </div>
+        <div class="tut-card">
+          <div class="tut-badge">⬡</div>
+          <div>
+            <div class="tut-title">2. Dyson Claw &amp; Push-Pull</div>
+            <div class="tut-desc">Fly near incoming objects and tap <b>DYSON CLAW</b>. Hold <b>BRAKE</b> &amp; steer to cancel momentum and tow them into the central Bay.</div>
+          </div>
+        </div>
+        <div class="tut-card">
+          <div class="tut-badge green">⌖</div>
+          <div>
+            <div class="tut-title">3. X-Ray Scan &amp; Earth Drop</div>
+            <div class="tut-desc">Inside the expanding Station Bay, tap <b>X-RAY SCAN</b>. Safe asteroids (70%) get heat shields &amp; AI parachutes down to Earth.</div>
+          </div>
+        </div>
+        <div class="tut-card">
+          <div class="tut-badge red">⚡</div>
+          <div>
+            <div class="tut-title">4. Red Alert &amp; 0.1c Mass Driver</div>
+            <div class="tut-desc">Trojan threats (30% &amp; Tier Bosses) trigger <b>RED ALERT</b>. Aim the Mass Driver at the <b>Sun</b> (avoid Earth &amp; satellites) and fire! Uses 85% fuel.</div>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="cta-btn" id="btnCloseTutorial">INITIATE LAUNCH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="kicker">SIMULATION SUSPENDED</div>
+      <h1 style="font-size: 24px;">MISSION PAUSED</h1>
+      <p class="subtitle">Station systems holding orbital lock.</p>
+      <div class="btn-row">
+        <button class="cta-btn" id="btnResume">RESUME OPS</button>
+        <button class="cta-btn secondary" id="btnRestartPause">ABORT / RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div class="overlay hidden" id="gameOverOverlay">
+    <div class="modal-card danger">
+      <div class="kicker" id="gameOverKicker">ORBITAL STATION BREACHED</div>
+      <h1>MISSION TERMINATED</h1>
+      <p class="subtitle" id="gameOverReason">Station structural integrity dropped to critical zero.</p>
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="t-val" id="goScore">0</div>
+          <div class="t-lbl">Score</div>
+        </div>
+        <div class="stat-tile">
+          <div class="t-val" style="color: var(--amber)" id="goBest">0</div>
+          <div class="t-lbl">High Score</div>
+        </div>
+        <div class="stat-tile">
+          <div class="t-val" style="color: var(--emerald)" id="goTier">1</div>
+          <div class="t-lbl">Tier Reached</div>
+        </div>
+        <div class="stat-tile">
+          <div class="t-val" style="color: var(--crimson)" id="goTrojans">0</div>
+          <div class="t-lbl">Trojans Incinerated</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="cta-btn" id="btnRetry">RELAUNCH MISSION</button>
+        <button class="cta-btn secondary" id="btnMenu">COMMAND MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. PERSISTENCE (localStorage)
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      HIGH_SCORE: 'orbital_interceptor_highscore_v1',
+      BEST_TIER: 'orbital_interceptor_best_tier_v1',
+      MUTED: 'orbital_interceptor_muted_v1',
+      SEEN_TUTORIAL: 'orbital_interceptor_seen_tut_v1'
+    };
+
+    function loadNumber(key, fallback = 0) {
+      try {
+        const v = parseInt(localStorage.getItem(key), 10);
+        return Number.isFinite(v) ? v : fallback;
+      } catch (_) { return fallback; }
+    }
+    function saveValue(key, val) {
+      try { localStorage.setItem(key, String(val)); } catch (_) {}
+    }
+
+    /* =========================================================================
+       2. PROCEDURAL WEB AUDIO SYNTHESIZER (100% OFFLINE)
+       ========================================================================= */
+    class SoundSynth {
+      constructor() {
+        this.ctx = null;
+        this.muted = loadNumber(STORAGE_KEYS.MUTED, 0) === 1;
+        this.thrusterGain = null;
+        this.thrusterFilter = null;
+        this.sirenTimer = null;
+        this.noiseBuffer = null;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this._buildNoiseBuffer();
+          this._initThruster();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      _buildNoiseBuffer() {
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 1.5, sr);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.06 * white) / 1.06;
+          data[i] = last * 2.8;
+        }
+        this.noiseBuffer = buf;
+      }
+
+      _initThruster() {
+        if (!this.ctx || !this.noiseBuffer) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 180;
+
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.0;
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start();
+
+        this.thrusterFilter = filter;
+        this.thrusterGain = gain;
+      }
+
+      setThruster(level) {
+        if (!this.ctx || !this.thrusterGain) return;
+        const target = this.muted ? 0 : Math.min(0.16, level * 0.16);
+        const now = this.ctx.currentTime;
+        this.thrusterGain.gain.setTargetAtTime(target, now, 0.05);
+        this.thrusterFilter.frequency.setTargetAtTime(140 + level * 520, now, 0.06);
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        saveValue(STORAGE_KEYS.MUTED, this.muted ? 1 : 0);
+        if (this.muted) {
+          this.setThruster(0);
+          this.stopSiren();
+        }
+        return this.muted;
+      }
+
+      playRadarPing(urgent = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(urgent ? 1480 : 1120, now);
+        osc.frequency.exponentialRampToValueAtTime(urgent ? 980 : 780, now + 0.22);
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.3);
+      }
+
+      playClawLock(locked) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(locked ? 260 : 480, now);
+        osc.frequency.exponentialRampToValueAtTime(locked ? 680 : 190, now + 0.14);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.2);
+      }
+
+      playHarvestBlip() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.09);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.12);
+      }
+
+      playPenaltyBuzz() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.24);
+        g.gain.setValueAtTime(0.15, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.27);
+      }
+
+      playXRayScan() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc2.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(1650, now + 1.35);
+        osc2.frequency.setValueAtTime(640, now);
+        osc2.frequency.exponentialRampToValueAtTime(820, now + 1.35);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.12, now + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+        osc.connect(g); osc2.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc2.start(now);
+        osc.stop(now + 1.48); osc2.stop(now + 1.48);
+      }
+
+      playEarthChime() {
+        if (this.muted || !this.ctx) return;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((f, idx) => {
+          const now = this.ctx.currentTime + idx * 0.08;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.11, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.3);
+        });
+      }
+
+      startSiren() {
+        if (this.sirenTimer) return;
+        const pulse = () => {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(640, now);
+          osc.frequency.linearRampToValueAtTime(420, now + 0.36);
+          filter.type = 'lowpass';
+          filter.frequency.value = 1350;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.11, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.connect(filter); filter.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.44);
+        };
+        pulse();
+        this.sirenTimer = setInterval(pulse, 640);
+      }
+
+      stopSiren() {
+        if (this.sirenTimer) {
+          clearInterval(this.sirenTimer);
+          this.sirenTimer = null;
+        }
+      }
+
+      playMassDriverBoom() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Sub-bass kinetic thump
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(190, now);
+        sub.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+        subG.gain.setValueAtTime(0.42, now);
+        subG.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        sub.connect(subG); subG.connect(this.ctx.destination);
+        sub.start(now); sub.stop(now + 0.75);
+
+        // Electromagnetic crack noise
+        if (this.noiseBuffer) {
+          const n = this.ctx.createBufferSource();
+          n.buffer = this.noiseBuffer;
+          const f = this.ctx.createBiquadFilter();
+          f.type = 'bandpass';
+          f.frequency.setValueAtTime(1600, now);
+          f.frequency.exponentialRampToValueAtTime(220, now + 0.55);
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.32, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          n.connect(f); f.connect(ng); ng.connect(this.ctx.destination);
+          n.start(now); n.stop(now + 0.62);
+        }
+
+        // High-frequency relativistic beam shimmer
+        const hi = this.ctx.createOscillator();
+        const hiG = this.ctx.createGain();
+        hi.type = 'triangle';
+        hi.frequency.setValueAtTime(1800, now);
+        hi.frequency.exponentialRampToValueAtTime(420, now + 0.45);
+        hiG.gain.setValueAtTime(0.14, now);
+        hiG.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        hi.connect(hiG); hiG.connect(this.ctx.destination);
+        hi.start(now); hi.stop(now + 0.5);
+      }
+    }
+
+    const audio = new SoundSynth();
+
+    /* =========================================================================
+       3. DOM REFERENCES & CANVAS SETUP
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const elFuelVal = document.getElementById('fuelVal');
+    const elFuelBar = document.getElementById('fuelBar');
+    const elHullVal = document.getElementById('hullVal');
+    const elHullBar = document.getElementById('hullBar');
+    const elAlertBanner = document.getElementById('alertBanner');
+    const elTierLabel = document.getElementById('tierLabel');
+    const elScoreVal = document.getElementById('scoreVal');
+    const elCashVal = document.getElementById('cashVal');
+    const elPrompt = document.getElementById('contextPrompt');
+    const elVignette = document.getElementById('alertVignette');
+
+    const btnMute = document.getElementById('btnMute');
+    const btnPause = document.getElementById('btnPause');
+    const btnGrab = document.getElementById('btnGrab');
+    const btnBrake = document.getElementById('btnBrake');
+    const btnHarvest = document.getElementById('btnHarvest');
+    const btnScan = document.getElementById('btnScan');
+    const btnMassDriver = document.getElementById('btnMassDriver');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const tutorialOverlay = document.getElementById('tutorialOverlay');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function syncMuteIcon() {
+      btnMute.textContent = audio.muted ? '🔇' : '🔊';
+    }
+    syncMuteIcon();
+
+    /* =========================================================================
+       4. WORLD CONSTANTS & STATE
+       ========================================================================= */
+    const WORLD_W = 2800;
+    const WORLD_H = 1760;
+
+    const STATION_POS = { x: 1320, y: 860 };
+    const SUN_POS = { x: 2470, y: 270, r: 150 };
+    const EARTH_POS = { x: 1400, y: 3180, r: 1620 }; // Horizon curves across y ~ 1560
+
+    const STATE = {
+      MENU: 'MENU',
+      PLAYING: 'PLAYING',
+      PAUSED: 'PAUSED',
+      GAME_OVER: 'GAME_OVER'
+    };
+
+    let appState = STATE.MENU;
+    let highScore = loadNumber(STORAGE_KEYS.HIGH_SCORE, 0);
+    let bestTier = loadNumber(STORAGE_KEYS.BEST_TIER, 1);
+
+    // Input state
+    const input = {
+      stickX: 0,
+      stickY: 0,
+      stickActive: false,
+      pointerId: null,
+      brake: false,
+      harvest: false,
+      keys: {}
+    };
+
+    // Game Simulation State
+    let sim = null;
+
+    function createInitialSim() {
+      const stars = [];
+      for (let i = 0; i < 240; i++) {
+        stars.push({
+          x: Math.random() * WORLD_W,
+          y: Math.random() * WORLD_H,
+          r: 0.6 + Math.random() * 1.9,
+          depth: 0.25 + Math.random() * 0.65,
+          twinkle: Math.random() * Math.PI * 2,
+          hue: Math.random() > 0.85 ? '#a8ecff' : (Math.random() > 0.9 ? '#ffe6b0' : '#ffffff')
+        });
+      }
+
+      const simObj = {
+        time: 0,
+        score: 0,
+        cash: 0,
+        fuel: 100,
+        hull: 100,
+        tier: 1,
+        tierProgress: 0,
+        tierQuota: 3,
+        bossSpawnedForTier: false,
+        trojansVaporized: 0,
+        asteroidsHandled: 0,
+        spawnTimer: 1.4,
+        debrisTimer: 0.5,
+        shake: 0,
+        flashAlpha: 0,
+        flashColor: '#ffffff',
+        sunFlare: 0,
+        bannerMsg: 'ORBITAL OPS NORMAL',
+        bannerType: 'normal',
+        bannerOverrideTimer: 0,
+
+        camera: {
+          x: STATION_POS.x,
+          y: STATION_POS.y,
+          zoom: 0.92
+        },
+
+        player: {
+          x: STATION_POS.x - 180,
+          y: STATION_POS.y + 40,
+          vx: 0,
+          vy: 0,
+          angle: -0.2,
+          radius: 22,
+          grabbedId: null,
+          clawAnim: 0,
+          harvestHeat: 0
+        },
+
+        station: {
+          x: STATION_POS.x,
+          y: STATION_POS.y,
+          baseRadius: 72,
+          bayRadius: 68,
+          targetBayRadius: 68,
+          ringAngle: 0,
+          mode: 'IDLE', // IDLE, DOCKED, SCANNING, RED_ALERT, MASS_DRIVER_AIM, FIRING
+          dockedAsteroidId: null,
+          scanTimer: 0,
+          scanDuration: 1.65,
+          armorProgress: 0,
+          cannonAngle: -0.45,
+          drones: [],
+          aimClear: true,
+          aimWarning: ''
+        },
+
+        stars,
+        asteroids: [],
+        debris: [],
+        satellites: [],
+        capsules: [],
+        beams: [],
+        particles: [],
+        popups: []
+      };
+
+      // Populate initial space debris field
+      for (let i = 0; i < 24; i++) {
+        spawnDebris(simObj);
+      }
+
+      // Populate friendly NASA satellites across upper and lower orbital bands
+      const satBands = [460, 640, 1170, 1290, 1400];
+      for (let i = 0; i < satBands.length; i++) {
+        const yBand = satBands[i] + (Math.random() - 0.5) * 24;
+        simObj.satellites.push({
+          id: 'sat_' + i,
+          x: 320 + i * 480,
+          y: yBand,
+          vx: (i % 2 === 0 ? 1 : -1) * (34 + i * 5),
+          vy: 0,
+          radius: 22,
+          angle: 0,
+          pulse: Math.random() * Math.PI * 2,
+          hitCooldown: 0
+        });
+      }
+
+      // Spawn first incoming asteroid promptly so action starts right away
+      spawnAsteroid(simObj, false);
+      return simObj;
+    }
+
+    function spawnDebris(s) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 200 + Math.random() * 880;
+      const x = clamp(STATION_POS.x + Math.cos(angle) * dist, 140, WORLD_W - 180);
+      const y = clamp(STATION_POS.y + Math.sin(angle) * dist * 0.72, 160, 1430);
+      const kinds = ['SCRAP', 'MICROMETEORITE', 'FUEL_CELL'];
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      s.debris.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 26,
+        vy: (Math.random() - 0.5) * 22,
+        r: kind === 'FUEL_CELL' ? 11 : (kind === 'SCRAP' ? 9 : 7),
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 2.5,
+        kind,
+        fuelValue: kind === 'FUEL_CELL' ? 16 : (kind === 'SCRAP' ? 10 : 7),
+        beingPulled: false
+      });
+    }
+
+    let nextAstId = 1;
+    function spawnAsteroid(s, isBoss = false) {
+      // Spawn from left, top-left, or right-lower edges heading across orbital sector
+      const side = Math.floor(Math.random() * 3);
+      let x, y;
+      if (side === 0) {
+        x = 90;
+        y = 260 + Math.random() * 980;
+      } else if (side === 1) {
+        x = WORLD_W - 110;
+        y = 520 + Math.random() * 760;
+      } else {
+        x = 320 + Math.random() * (WORLD_W - 850);
+        y = 110;
+      }
+
+      // Aim generally near station neighborhood (with offset so player has to intercept)
+      const aimX = STATION_POS.x + (Math.random() - 0.5) * 540;
+      const aimY = STATION_POS.y + (Math.random() - 0.5) * 380;
+      const dx = aimX - x;
+      const dy = aimY - y;
+      const len = Math.hypot(dx, dy) || 1;
+
+      const baseSpeed = isBoss
+        ? (52 + s.tier * 6)
+        : (68 + s.tier * 13 + Math.random() * 28);
+
+      const radius = isBoss
+        ? Math.min(92, 74 + s.tier * 4)
+        : (32 + Math.random() * 20);
+
+      const mass = isBoss ? 4.8 : (1.1 + (radius - 30) * 0.045);
+
+      // 70% Safe, 30% Alien Trojan Horse (100% Trojan for Tier Bosses)
+      const isTrojan = isBoss ? true : (Math.random() < 0.30);
+      const safeTypes = ['ICE', 'METAL', 'ROCK'];
+      const trojanTypes = ['CIRCUIT', 'BIO'];
+      const subType = isTrojan
+        ? trojanTypes[Math.floor(Math.random() * trojanTypes.length)]
+        : safeTypes[Math.floor(Math.random() * safeTypes.length)];
+
+      // Procedural jagged silhouette
+      const verts = [];
+      const count = isBoss ? 14 : 10;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const jitter = 0.78 + Math.random() * 0.34;
+        verts.push({ a, rad: radius * jitter });
+      }
+
+      s.asteroids.push({
+        id: 'ast_' + (nextAstId++),
+        x, y,
+        vx: (dx / len) * baseSpeed,
+        vy: (dy / len) * baseSpeed,
+        radius,
+        mass,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * (isBoss ? 0.35 : 0.9),
+        verts,
+        isBoss,
+        isTrojan,
+        subType,
+        scanned: false,
+        captured: false,
+        docked: false,
+        age: 0
+      });
+
+      audio.playRadarPing(isBoss);
+      if (isBoss) {
+        setBanner(s, `WARNING: GIANT TROJAN BOSS APPROACHING!`, 'red', 4.0);
+        addPopup(s, x, y, 'GIANT ANOMALY DETECTED', '#ff2a4b');
+      } else {
+        setBanner(s, 'RADAR PING: UNIDENTIFIED OBJECT IN ORBIT', 'warn', 2.6);
+      }
+    }
+
+    function setBanner(s, msg, type = 'normal', duration = 2.5) {
+      s.bannerMsg = msg;
+      s.bannerType = type;
+      s.bannerOverrideTimer = duration;
+    }
+
+    function addPopup(s, x, y, text, color = '#00f0ff') {
+      s.popups.push({ x, y, text, color, life: 1.6, maxLife: 1.6 });
+    }
+
+    function spawnParticles(s, x, y, vx, vy, color, count = 8, size = 3, life = 0.5) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = Math.random() * 90;
+        s.particles.push({
+          x, y,
+          vx: vx + Math.cos(a) * sp,
+          vy: vy + Math.sin(a) * sp,
+          color,
+          size: size * (0.6 + Math.random() * 0.8),
+          life: life * (0.6 + Math.random() * 0.7),
+          maxLife: life
+        });
+      }
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    /* =========================================================================
+       5. MULTI-TOUCH INPUT & CONTROLS
+       ========================================================================= */
+    const joystickZone = document.getElementById('joystickZone');
+    const joystickKnob = document.getElementById('joystickKnob');
+    const maxStickDist = 42;
+
+    function updateStickFromPointer(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxStickDist) {
+        dx = (dx / dist) * maxStickDist;
+        dy = (dy / dist) * maxStickDist;
+      }
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      input.stickX = dx / maxStickDist;
+      input.stickY = dy / maxStickDist;
+    }
+
+    function resetStick() {
+      input.stickActive = false;
+      input.pointerId = null;
+      input.stickX = 0;
+      input.stickY = 0;
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      if (input.pointerId === null) {
+        input.pointerId = e.pointerId;
+        input.stickActive = true;
+        joystickZone.setPointerCapture(e.pointerId);
+        updateStickFromPointer(e.clientX, e.clientY);
+      }
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === input.pointerId && input.stickActive) {
+        e.preventDefault();
+        updateStickFromPointer(e.clientX, e.clientY);
+      }
+    });
+
+    joystickZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === input.pointerId) resetStick();
+    });
+    joystickZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === input.pointerId) resetStick();
+    });
+
+    // Direct canvas touch/drag aiming during Mass Driver mode
+    let canvasAimPointer = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      audio.unlock();
+      if (appState !== STATE.PLAYING || !sim) return;
+      if (sim.station.mode === 'MASS_DRIVER_AIM') {
+        canvasAimPointer = e.pointerId;
+        aimCannonTowardScreenPoint(e.clientX, e.clientY);
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId === canvasAimPointer && sim && sim.station.mode === 'MASS_DRIVER_AIM') {
+        aimCannonTowardScreenPoint(e.clientX, e.clientY);
+      }
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerId === canvasAimPointer) canvasAimPointer = null;
+    });
+
+    function aimCannonTowardScreenPoint(sx, sy) {
+      if (!sim) return;
+      const worldPt = screenToWorld(sx, sy);
+      sim.station.cannonAngle = Math.atan2(worldPt.y - sim.station.y, worldPt.x - sim.station.x);
+    }
+
+    // Action Buttons
+    function bindHoldButton(el, onDown, onUp) {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.unlock();
+        el.classList.add('pressed');
+        onDown();
+      });
+      const release = (e) => {
+        e.preventDefault();
+        el.classList.remove('pressed');
+        if (onUp) onUp();
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerleave', release);
+    }
+
+    bindHoldButton(btnBrake, () => { input.brake = true; }, () => { input.brake = false; });
+    bindHoldButton(btnHarvest, () => { input.harvest = true; btnHarvest.classList.add('active'); }, () => { input.harvest = false; btnHarvest.classList.remove('active'); });
+
+    btnGrab.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      btnGrab.classList.add('pressed');
+      if (appState === STATE.PLAYING && sim) triggerGrabClaw();
+    });
+    btnGrab.addEventListener('pointerup', () => btnGrab.classList.remove('pressed'));
+    btnGrab.addEventListener('pointercancel', () => btnGrab.classList.remove('pressed'));
+
+    btnScan.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      btnScan.classList.add('pressed');
+      if (appState === STATE.PLAYING && sim) triggerScanner();
+    });
+    btnScan.addEventListener('pointerup', () => btnScan.classList.remove('pressed'));
+    btnScan.addEventListener('pointercancel', () => btnScan.classList.remove('pressed'));
+
+    btnMassDriver.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      btnMassDriver.classList.add('pressed');
+      if (appState === STATE.PLAYING && sim) triggerMassDriver();
+    });
+    btnMassDriver.addEventListener('pointerup', () => btnMassDriver.classList.remove('pressed'));
+    btnMassDriver.addEventListener('pointercancel', () => btnMassDriver.classList.remove('pressed'));
+
+    // Keyboard Fallback for testing / desktop / Chromebook
+    window.addEventListener('keydown', (e) => {
+      input.keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); input.brake = true; }
+      if (e.code === 'KeyH') input.harvest = true;
+      if (e.code === 'KeyG' && appState === STATE.PLAYING) triggerGrabClaw();
+      if (e.code === 'KeyX' && appState === STATE.PLAYING) triggerScanner();
+      if (e.code === 'KeyF' && appState === STATE.PLAYING) triggerMassDriver();
+    });
+    window.addEventListener('keyup', (e) => {
+      input.keys[e.code] = false;
+      if (e.code === 'Space') input.brake = false;
+      if (e.code === 'KeyH') input.harvest = false;
+    });
+
+    /* =========================================================================
+       6. CORE GAME ACTIONS (GRAB, SCAN, MASS DRIVER)
+       ========================================================================= */
+    function triggerGrabClaw() {
+      const p = sim.player;
+      if (sim.station.mode === 'MASS_DRIVER_AIM' || sim.station.mode === 'SCANNING') return;
+
+      if (p.grabbedId) {
+        // Release currently grabbed asteroid
+        const ast = sim.asteroids.find(a => a.id === p.grabbedId);
+        if (ast) ast.captured = false;
+        p.grabbedId = null;
+        audio.playClawLock(false);
+        return;
+      }
+
+      // Find nearest non-docked asteroid within Dyson claw reach
+      let best = null;
+      let bestDist = Infinity;
+      for (const a of sim.asteroids) {
+        if (a.docked) continue;
+        const d = Math.hypot(a.x - p.x, a.y - p.y) - a.radius;
+        if (d < 130 && d < bestDist) {
+          best = a;
+          bestDist = d;
+        }
+      }
+
+      if (best) {
+        p.grabbedId = best.id;
+        best.captured = true;
+        audio.playClawLock(true);
+        spawnParticles(sim, best.x, best.y, 0, 0, '#00f0ff', 14, 3, 0.45);
+        addPopup(sim, best.x, best.y - best.radius - 12, 'DYSON CLAW LOCKED', '#00f0ff');
+      } else {
+        addPopup(sim, p.x, p.y - 30, 'NO OBJECT IN CLAW RANGE', '#7ea3bd');
+      }
+    }
+
+    function triggerScanner() {
+      const st = sim.station;
+      if (st.mode !== 'DOCKED' || !st.dockedAsteroidId) return;
+      st.mode = 'SCANNING';
+      st.scanTimer = 0;
+      audio.playXRayScan();
+      setBanner(sim, 'X-RAY SCAN IN PROGRESS...', 'normal', 1.7);
+    }
+
+    function completeXRayScan() {
+      const st = sim.station;
+      const ast = sim.asteroids.find(a => a.id === st.dockedAsteroidId);
+      if (!ast) {
+        st.mode = 'IDLE';
+        return;
+      }
+      ast.scanned = true;
+
+      if (!ast.isTrojan) {
+        // PATH A: SAFE ASTEROID -> HEAT SHIELD + AI PARACHUTE TO EARTH
+        audio.playEarthChime();
+        const reward = ast.subType === 'METAL' ? 450 : (ast.subType === 'ICE' ? 350 : 300);
+        const cashReward = ast.subType === 'METAL' ? 320 : 200;
+        sim.score += reward;
+        sim.cash += cashReward;
+        sim.asteroidsHandled++;
+        advanceTierProgress();
+
+        // Spawn Earth descent capsule
+        sim.capsules.push({
+          x: st.x,
+          y: st.y + 40,
+          vx: (Math.random() - 0.5) * 40,
+          vy: 150,
+          r: Math.min(28, ast.radius * 0.55),
+          parachuteOpen: false,
+          chuteScale: 0,
+          subType: ast.subType,
+          reward,
+          landed: false
+        });
+
+        addPopup(sim, st.x, st.y - 75, `SAFE ${ast.subType} • PARACHUTE LAUNCH (+${reward})`, '#10e890');
+        setBanner(sim, `SAFE ${ast.subType} PAYLOAD DEPLOYED TO EARTH`, 'normal', 2.8);
+
+        // Remove asteroid from list
+        sim.asteroids = sim.asteroids.filter(a => a.id !== ast.id);
+        st.dockedAsteroidId = null;
+        st.mode = 'IDLE';
+        st.targetBayRadius = 68;
+      } else {
+        // PATH B: ALIEN TROJAN HORSE -> RED ALERT!
+        st.mode = 'MASS_DRIVER_AIM';
+        st.armorProgress = 0;
+        // Initialize cannon pointing roughly away from Earth toward upper left so player actively aims to Sun
+        st.cannonAngle = -2.1;
+        // Spawn armed defense drones
+        const droneCount = ast.isBoss ? 6 : 4;
+        st.drones = [];
+        for (let i = 0; i < droneCount; i++) {
+          st.drones.push({ angle: (i / droneCount) * Math.PI * 2, dist: st.bayRadius + 38 });
+        }
+        audio.startSiren();
+        sim.flashColor = '#ff2a4b';
+        sim.flashAlpha = 0.55;
+        elVignette.classList.add('active');
+        setBanner(sim, 'RED ALERT: ALIEN TROJAN! AIM MASS DRIVER AT SUN!', 'red', 99);
+        addPopup(sim, st.x, st.y - 90, `TROJAN ${ast.subType} DETECTED!`, '#ff2a4b');
+      }
+    }
+
+    function evaluateMassDriverLine() {
+      const st = sim.station;
+      const cos = Math.cos(st.cannonAngle);
+      const sin = Math.sin(st.cannonAngle);
+
+      // Check ray intersection with Sun
+      const toSunX = SUN_POS.x - st.x;
+      const toSunY = SUN_POS.y - st.y;
+      const projSun = toSunX * cos + toSunY * sin;
+      const perpSun = Math.abs(toSunX * (-sin) + toSunY * cos);
+      const hitsSun = projSun > 0 && perpSun < SUN_POS.r * 0.92;
+
+      // Check ray intersection with Earth
+      const toEarthX = EARTH_POS.x - st.x;
+      const toEarthY = EARTH_POS.y - st.y;
+      const projEarth = toEarthX * cos + toEarthY * sin;
+      const perpEarth = Math.abs(toEarthX * (-sin) + toEarthY * cos);
+      const hitsEarth = projEarth > 0 && perpEarth < EARTH_POS.r * 0.96;
+
+      // Check ray intersection with friendly satellites
+      let hitsSat = false;
+      for (const sat of sim.satellites) {
+        const tsx = sat.x - st.x;
+        const tsy = sat.y - st.y;
+        const pSat = tsx * cos + tsy * sin;
+        const dSat = Math.abs(tsx * (-sin) + tsy * cos);
+        if (pSat > 0 && pSat < 1800 && dSat < sat.radius + 16) {
+          hitsSat = true;
+          break;
+        }
+      }
+
+      if (hitsEarth) {
+        st.aimClear = false;
+        st.aimWarning = 'BLOCKED: EARTH IN LINE OF FIRE!';
+      } else if (hitsSat) {
+        st.aimClear = false;
+        st.aimWarning = 'CAUTION: NASA SATELLITE IN PATH!';
+      } else if (hitsSun) {
+        st.aimClear = true;
+        st.aimWarning = 'SOLAR LOCK ACQUIRED — FIRE AT 0.1c!';
+      } else {
+        st.aimClear = false;
+        st.aimWarning = 'ALIGN CANNON WITH THE SUN';
+      }
+    }
+
+    function triggerMassDriver() {
+      const st = sim.station;
+      if (st.mode !== 'MASS_DRIVER_AIM') return;
+
+      evaluateMassDriverLine();
+
+      // Prevent firing directly into Earth (safety interlock)
+      const cos = Math.cos(st.cannonAngle);
+      const sin = Math.sin(st.cannonAngle);
+      const toEarthX = EARTH_POS.x - st.x;
+      const toEarthY = EARTH_POS.y - st.y;
+      const projEarth = toEarthX * cos + toEarthY * sin;
+      const perpEarth = Math.abs(toEarthX * (-sin) + toEarthY * cos);
+      if (projEarth > 0 && perpEarth < EARTH_POS.r * 0.96) {
+        audio.playPenaltyBuzz();
+        addPopup(sim, st.x, st.y - 90, 'SAFETY LOCK: DO NOT FIRE AT EARTH!', '#ff2a4b');
+        return;
+      }
+
+      if (sim.fuel < 20) {
+        audio.playPenaltyBuzz();
+        addPopup(sim, st.x, st.y - 90, 'REACTOR TOO LOW (<20%)! HARVEST DEBRIS!', '#ffb020');
+        return;
+      }
+
+      // Fire 0.1c Mass Driver!
+      audio.stopSiren();
+      audio.playMassDriverBoom();
+      elVignette.classList.remove('active');
+
+      // Drain 85% Fusion Reactor energy!
+      sim.fuel = Math.max(0, sim.fuel - 85);
+      sim.shake = 22;
+      sim.flashColor = '#00f0ff';
+      sim.flashAlpha = 0.45;
+
+      // Check if satellite was in the beam
+      for (const sat of sim.satellites) {
+        const tsx = sat.x - st.x;
+        const tsy = sat.y - st.y;
+        const pSat = tsx * cos + tsy * sin;
+        const dSat = Math.abs(tsx * (-sin) + tsy * cos);
+        if (pSat > 0 && pSat < 1800 && dSat < sat.radius + 16) {
+          sim.score = Math.max(0, sim.score - 300);
+          sim.hull = Math.max(0, sim.hull - 10);
+          addPopup(sim, sat.x, sat.y - 30, 'SATELLITE DESTROYED! -300 PTS', '#ff2a4b');
+          spawnParticles(sim, sat.x, sat.y, 0, 0, '#ffb020', 22, 4, 0.7);
+          sat.x = Math.random() < 0.5 ? -80 : WORLD_W + 80; // Respawns on new orbit
+        }
+      }
+
+      // Check Sun Hit
+      const toSunX = SUN_POS.x - st.x;
+      const toSunY = SUN_POS.y - st.y;
+      const projSun = toSunX * cos + toSunY * sin;
+      const perpSun = Math.abs(toSunX * (-sin) + toSunY * cos);
+      const hitsSun = projSun > 0 && perpSun < SUN_POS.r * 0.92;
+
+      const ast = sim.asteroids.find(a => a.id === st.dockedAsteroidId);
+      const isBoss = ast ? ast.isBoss : false;
+
+      const endDist = hitsSun ? projSun : 2200;
+      const endX = st.x + cos * endDist;
+      const endY = st.y + sin * endDist;
+
+      sim.beams.push({
+        x1: st.x + cos * 68,
+        y1: st.y + sin * 68,
+        x2: endX,
+        y2: endY,
+        life: 0.75,
+        maxLife: 0.75,
+        hitsSun
+      });
+
+      if (hitsSun) {
+        sim.sunFlare = 1.0;
+        const pts = isBoss ? 1500 : 750;
+        const money = isBoss ? 1000 : 450;
+        sim.score += pts;
+        sim.cash += money;
+        sim.trojansVaporized++;
+        sim.asteroidsHandled++;
+        advanceTierProgress();
+        addPopup(sim, SUN_POS.x - 120, SUN_POS.y + 80, `0.1c SOLAR INCINERATION! +${pts}`, '#ffb020');
+        setBanner(sim, 'TROJAN VAPORIZED! HARVEST DEBRIS TO RECHARGE REACTOR!', 'warn', 4.0);
+        spawnParticles(sim, endX, endY, 0, 0, '#ffe066', 36, 5, 0.9);
+      } else {
+        // Missed Sun -> Trojan ejected to deep space, smaller score & no boss advance penalty
+        const pts = 200;
+        sim.score += pts;
+        sim.asteroidsHandled++;
+        advanceTierProgress();
+        addPopup(sim, st.x, st.y - 80, 'MISSED SUN — EJECTED TO DEEP SPACE (+200)', '#ffb020');
+        setBanner(sim, 'REACTOR AT CRITICAL! HARVEST SPACE DEBRIS NOW!', 'warn', 3.5);
+      }
+
+      if (ast) {
+        sim.asteroids = sim.asteroids.filter(a => a.id !== ast.id);
+      }
+      st.dockedAsteroidId = null;
+      st.mode = 'IDLE';
+      st.targetBayRadius = 68;
+      st.drones = [];
+      st.armorProgress = 0;
+    }
+
+    function advanceTierProgress() {
+      sim.tierProgress++;
+      if (sim.tierProgress >= sim.tierQuota) {
+        sim.tier++;
+        sim.tierProgress = 0;
+        sim.tierQuota = 3 + Math.min(4, Math.floor(sim.tier / 2));
+        sim.bossSpawnedForTier = false;
+        sim.hull = Math.min(100, sim.hull + 20);
+        const bonus = 500 * (sim.tier - 1);
+        sim.score += bonus;
+        setBanner(sim, `TIER ${sim.tier} INITIATED! +${bonus} CLEAR BONUS • HULL +20%`, 'normal', 4.0);
+        addPopup(sim, sim.player.x, sim.player.y - 50, `TIER ${sim.tier} UNLOCKED!`, '#00f0ff');
+      }
+    }
+
+    /* =========================================================================
+       7. SIMULATION UPDATE LOOP (60 FPS FIXED TIMESTEP)
+       ========================================================================= */
+    function updateSim(dt) {
+      const s = sim;
+      s.time += dt;
+      if (s.shake > 0) s.shake = Math.max(0, s.shake - dt * 36);
+      if (s.flashAlpha > 0) s.flashAlpha = Math.max(0, s.flashAlpha - dt * 1.1);
+      if (s.sunFlare > 0) s.sunFlare = Math.max(0, s.sunFlare - dt * 1.2);
+      if (s.bannerOverrideTimer > 0) {
+        s.bannerOverrideTimer -= dt;
+        if (s.bannerOverrideTimer <= 0 && s.station.mode !== 'MASS_DRIVER_AIM') {
+          s.bannerMsg = s.fuel < 22 ? 'LOW FUSION FUEL — HARVEST DEBRIS!' : 'ORBITAL OPS NORMAL';
+          s.bannerType = s.fuel < 22 ? 'warn' : 'normal';
+        }
+      }
+
+      // Merge keyboard + touch thumbstick
+      let ix = input.stickX;
+      let iy = input.stickY;
+      if (input.keys['KeyA'] || input.keys['ArrowLeft']) ix -= 1;
+      if (input.keys['KeyD'] || input.keys['ArrowRight']) ix += 1;
+      if (input.keys['KeyW'] || input.keys['ArrowUp']) iy -= 1;
+      if (input.keys['KeyS'] || input.keys['ArrowDown']) iy += 1;
+      const iMag = Math.hypot(ix, iy);
+      if (iMag > 1) { ix /= iMag; iy /= iMag; }
+
+      const p = s.player;
+      const st = s.station;
+
+      // Station ring rotation & armor animation
+      st.ringAngle += dt * (st.mode === 'MASS_DRIVER_AIM' ? 0.15 : 0.45);
+      st.bayRadius += (st.targetBayRadius - st.bayRadius) * Math.min(1, dt * 6);
+      if (st.mode === 'MASS_DRIVER_AIM') {
+        st.armorProgress = Math.min(1, st.armorProgress + dt * 2.4);
+        for (const d of st.drones) d.angle += dt * 1.8;
+
+        // Allow aiming Mass Driver cannon with Left Thumbstick!
+        if (iMag > 0.18) {
+          const targetAngle = Math.atan2(iy, ix);
+          let diff = targetAngle - st.cannonAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          st.cannonAngle += diff * Math.min(1, dt * 5.5);
+        }
+        evaluateMassDriverLine();
+      } else {
+        st.armorProgress = Math.max(0, st.armorProgress - dt * 2.5);
+      }
+
+      // Scanning progress
+      if (st.mode === 'SCANNING') {
+        st.scanTimer += dt;
+        if (st.scanTimer >= st.scanDuration) {
+          completeXRayScan();
+        }
+      }
+
+      // Player Movement (free-flight unless Mass Driver aiming locks player near station)
+      let thrustLevel = 0;
+      const grabbedAst = p.grabbedId ? s.asteroids.find(a => a.id === p.grabbedId) : null;
+      if (!grabbedAst) p.grabbedId = null;
+
+      if (st.mode !== 'MASS_DRIVER_AIM') {
+        const accel = 520;
+        if (iMag > 0.08) {
+          p.vx += ix * accel * dt;
+          p.vy += iy * accel * dt;
+          p.angle = Math.atan2(iy, ix);
+          thrustLevel = iMag;
+          // Thruster exhaust particles
+          if (Math.random() < 0.85) {
+            const ex = p.x - Math.cos(p.angle) * 20;
+            const ey = p.y - Math.sin(p.angle) * 20;
+            spawnParticles(s, ex, ey, -Math.cos(p.angle) * 140, -Math.sin(p.angle) * 140, '#00f0ff', 1, 3.2, 0.25);
+          }
+        }
+
+        // Retro-braking (crucial for Push-Pull asteroid momentum arrest)
+        if (input.brake) {
+          const brakeRate = grabbedAst ? 4.4 : 6.2;
+          p.vx -= p.vx * Math.min(1, brakeRate * dt);
+          p.vy -= p.vy * Math.min(1, brakeRate * dt);
+          thrustLevel = Math.max(thrustLevel, 0.75);
+          if (grabbedAst) {
+            // Apply retro-brake torque against asteroid momentum!
+            const damp = (3.4 / grabbedAst.mass) * dt;
+            grabbedAst.vx -= grabbedAst.vx * Math.min(0.95, damp);
+            grabbedAst.vy -= grabbedAst.vy * Math.min(0.95, damp);
+          }
+          if (Math.hypot(p.vx, p.vy) > 15 && Math.random() < 0.7) {
+            spawnParticles(s, p.x, p.y, p.vx * 0.4, p.vy * 0.4, '#88e8ff', 1, 2.5, 0.22);
+          }
+        }
+
+        // Passive space drag (very slight for comfortable mobile control)
+        p.vx *= Math.pow(0.84, dt);
+        p.vy *= Math.pow(0.84, dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        // World bounds & Earth atmosphere bounce
+        p.x = clamp(p.x, 70, WORLD_W - 70);
+        p.y = clamp(p.y, 70, 1460);
+        // Sun heat repulsion
+        const dSun = Math.hypot(p.x - SUN_POS.x, p.y - SUN_POS.y);
+        if (dSun < SUN_POS.r + 55) {
+          const nx = (p.x - SUN_POS.x) / (dSun || 1);
+          const ny = (p.y - SUN_POS.y) / (dSun || 1);
+          p.x = SUN_POS.x + nx * (SUN_POS.r + 55);
+          p.y = SUN_POS.y + ny * (SUN_POS.r + 55);
+          p.vx += nx * 160 * dt;
+          p.vy += ny * 160 * dt;
+        }
+      } else {
+        // Hold Tug-Robot safely in station escort position during Red Alert aiming
+        p.vx *= 0.88; p.vy *= 0.88;
+        p.x += (st.x - 140 - p.x) * Math.min(1, dt * 3);
+        p.y += (st.y + 80 - p.y) * Math.min(1, dt * 3);
+      }
+
+      audio.setThruster(thrustLevel);
+      p.clawAnim += ((p.grabbedId ? 1 : 0) - p.clawAnim) * Math.min(1, dt * 9);
+
+      // Push-Pull Dyson Claw Coupling
+      if (grabbedAst) {
+        const targetDist = grabbedAst.radius + 36;
+        const dx = grabbedAst.x - p.x;
+        const dy = grabbedAst.y - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        // Spring tether force between Tug-Robot and Asteroid
+        const stretch = dist - targetDist;
+        const spring = 11.5;
+        const forceX = nx * stretch * spring;
+        const forceY = ny * stretch * spring;
+
+        // Tug pulls/pushes asteroid scaled by inverse mass; asteroid pulls back!
+        grabbedAst.vx -= (forceX / grabbedAst.mass) * dt;
+        grabbedAst.vy -= (forceY / grabbedAst.mass) * dt;
+        p.vx += forceX * 0.48 * dt;
+        p.vy += forceY * 0.48 * dt;
+
+        // Relative velocity damping along tether
+        const rvx = grabbedAst.vx - p.vx;
+        const rvy = grabbedAst.vy - p.vy;
+        grabbedAst.vx -= rvx * (1.8 / grabbedAst.mass) * dt;
+        grabbedAst.vy -= rvy * (1.8 / grabbedAst.mass) * dt;
+
+        // Check docking into Metamorphic Station Bay!
+        const dBay = Math.hypot(grabbedAst.x - st.x, grabbedAst.y - st.y);
+        if (dBay < 130 && st.mode === 'IDLE') {
+          st.targetBayRadius = Math.max(68, grabbedAst.radius + 26);
+        }
+        if (dBay < 74 && st.mode === 'IDLE') {
+          const relSpeed = Math.hypot(grabbedAst.vx, grabbedAst.vy);
+          if (relSpeed < 125) {
+            // Successful dock!
+            p.grabbedId = null;
+            grabbedAst.captured = false;
+            grabbedAst.docked = true;
+            grabbedAst.vx = 0;
+            grabbedAst.vy = 0;
+            grabbedAst.x = st.x;
+            grabbedAst.y = st.y;
+            st.dockedAsteroidId = grabbedAst.id;
+            st.mode = 'DOCKED';
+            st.targetBayRadius = Math.max(72, grabbedAst.radius + 28);
+            audio.playClawLock(true);
+            setBanner(sim, 'OBJECT DOCKED! TAP [X-RAY SCAN] TO INSPECT', 'normal', 4.0);
+            addPopup(sim, st.x, st.y - 80, 'BAY LOCKED — READY FOR X-RAY', '#10e890');
+          } else {
+            addPopup(sim, st.x, st.y - 80, 'TOO FAST! HOLD BRAKE TO DOCK', '#ffb020');
+          }
+        }
+      } else if (st.mode === 'IDLE') {
+        st.targetBayRadius = 68;
+      }
+
+      // Tractor / Harvest Beam (Refueling)
+      if (input.harvest) {
+        // Pull nearby debris toward player & compress into station fuel
+        for (let i = s.debris.length - 1; i >= 0; i--) {
+          const deb = s.debris[i];
+          const dP = Math.hypot(deb.x - p.x, deb.y - p.y);
+          const dS = Math.hypot(deb.x - st.x, deb.y - st.y);
+          if (dP < 240 || dS < 180) {
+            deb.beingPulled = true;
+            const target = dS < dP ? st : p;
+            const tx = target.x - deb.x;
+            const ty = target.y - deb.y;
+            const td = Math.hypot(tx, ty) || 1;
+            deb.vx += (tx / td) * 520 * dt;
+            deb.vy += (ty / td) * 520 * dt;
+            if (td < 32) {
+              s.fuel = Math.min(100, s.fuel + deb.fuelValue);
+              s.score += 35;
+              s.cash += 25;
+              audio.playHarvestBlip();
+              spawnParticles(s, deb.x, deb.y, 0, 0, '#ffb020', 8, 2.5, 0.35);
+              addPopup(s, deb.x, deb.y - 12, `+${deb.fuelValue}% FUEL`, '#ffb020');
+              s.debris.splice(i, 1);
+            }
+          } else {
+            deb.beingPulled = false;
+          }
+        }
+
+        // Check if accidentally harvesting friendly NASA Satellites!
+        for (const sat of s.satellites) {
+          sat.hitCooldown = Math.max(0, sat.hitCooldown - dt);
+          const dSat = Math.hypot(sat.x - p.x, sat.y - p.y);
+          if (dSat < 190 && sat.hitCooldown <= 0) {
+            sat.hitCooldown = 0.9;
+            s.score = Math.max(0, s.score - 100);
+            audio.playPenaltyBuzz();
+            addPopup(s, sat.x, sat.y - 30, 'FRIENDLY NASA SAT! -100 PTS', '#ff2a4b');
+            setBanner(s, 'WARNING: DO NOT HARVEST FRIENDLY NASA SATELLITES!', 'warn', 2.2);
+          }
+        }
+      } else {
+        for (const deb of s.debris) deb.beingPulled = false;
+      }
+
+      // Update Debris
+      s.debrisTimer -= dt;
+      if (s.debrisTimer <= 0) {
+        s.debrisTimer = 1.6;
+        if (s.debris.length < 28) spawnDebris(s);
+      }
+      for (const deb of s.debris) {
+        deb.x += deb.vx * dt;
+        deb.y += deb.vy * dt;
+        deb.rot += deb.vRot * dt;
+        deb.vx *= Math.pow(0.92, dt);
+        deb.vy *= Math.pow(0.92, dt);
+      }
+
+      // Update Satellites
+      for (const sat of s.satellites) {
+        sat.x += sat.vx * dt;
+        sat.pulse += dt * 3.5;
+        if (sat.x > WORLD_W + 120) sat.x = -100;
+        if (sat.x < -120) sat.x = WORLD_W + 100;
+      }
+
+      // Spawn Asteroids & Tier Bosses
+      s.spawnTimer -= dt;
+      const maxActive = s.tier >= 3 ? 3 : 2;
+      if (s.spawnTimer <= 0 && s.asteroids.length < maxActive && st.mode !== 'MASS_DRIVER_AIM') {
+        const shouldSpawnBoss = (s.tierProgress >= s.tierQuota - 1) && !s.bossSpawnedForTier;
+        if (shouldSpawnBoss) {
+          s.bossSpawnedForTier = true;
+          spawnAsteroid(s, true);
+          s.spawnTimer = 8.5;
+        } else {
+          spawnAsteroid(s, false);
+          s.spawnTimer = Math.max(4.5, 8.2 - s.tier * 0.55);
+        }
+      }
+
+      // Update Asteroids
+      for (let i = s.asteroids.length - 1; i >= 0; i--) {
+        const a = s.asteroids[i];
+        a.age += dt;
+        if (a.docked) {
+          a.x = st.x;
+          a.y = st.y;
+          a.rot += dt * 0.25;
+          continue;
+        }
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.rot += a.vRot * dt;
+
+        // Direct collision with Station core (if moving fast & un-docked)
+        const dSt = Math.hypot(a.x - st.x, a.y - st.y);
+        if (!a.captured && dSt < st.baseRadius + a.radius * 0.72 && st.mode === 'IDLE') {
+          const impactDmg = a.isBoss ? 40 : 22;
+          s.hull = Math.max(0, s.hull - impactDmg);
+          s.shake = 18;
+          s.flashColor = '#ff2a4b';
+          s.flashAlpha = 0.42;
+          audio.playMassDriverBoom();
+          spawnParticles(s, a.x, a.y, 0, 0, '#ff5533', 28, 4.5, 0.7);
+          addPopup(s, st.x, st.y - 80, `STATION IMPACT! -${impactDmg}% HULL`, '#ff2a4b');
+          s.asteroids.splice(i, 1);
+          if (s.hull <= 0) {
+            triggerGameOver('Station structural hull shattered by un-intercepted orbital impact.');
+            return;
+          }
+          continue;
+        }
+
+        // Earth impact if asteroid descends into lower atmosphere un-checked
+        const dEarth = Math.hypot(a.x - EARTH_POS.x, a.y - EARTH_POS.y);
+        if (dEarth < EARTH_POS.r + a.radius) {
+          const dmg = a.isBoss ? 45 : 25;
+          s.hull = Math.max(0, s.hull - dmg);
+          s.shake = 14;
+          audio.playPenaltyBuzz();
+          addPopup(s, a.x, a.y - 40, `ORBITAL BREACH! -${dmg}% INTEGRITY`, '#ff2a4b');
+          spawnParticles(s, a.x, a.y, 0, -40, '#ff8822', 20, 4, 0.6);
+          if (p.grabbedId === a.id) p.grabbedId = null;
+          s.asteroids.splice(i, 1);
+          if (s.hull <= 0) {
+            triggerGameOver('Earth orbital defense perimeter collapsed under asteroid impacts.');
+            return;
+          }
+          continue;
+        }
+
+        // Escape out of deep orbital perimeter
+        if (a.age > 5 && (a.x < -220 || a.x > WORLD_W + 220 || a.y < -220)) {
+          if (p.grabbedId === a.id) p.grabbedId = null;
+          if (!a.isBoss) {
+            s.hull = Math.max(0, s.hull - 12);
+            addPopup(s, clamp(a.x, 120, WORLD_W - 120), clamp(a.y, 120, 1400), 'CONTACT LOST (-12% HULL)', '#ffb020');
+          } else {
+            s.bossSpawnedForTier = false; // Boss loops back in!
+          }
+          s.asteroids.splice(i, 1);
+          if (s.hull <= 0) {
+            triggerGameOver('Too many unidentified objects breached the orbital sector.');
+            return;
+          }
+        }
+      }
+
+      // Update Earth Parachute Capsules
+      for (let i = s.capsules.length - 1; i >= 0; i--) {
+        const c = s.capsules[i];
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        const distToEarth = Math.hypot(c.x - EARTH_POS.x, c.y - EARTH_POS.y) - EARTH_POS.r;
+        if (distToEarth < 230 && !c.parachuteOpen) {
+          c.parachuteOpen = true;
+          c.vy = 62; // AI Parachute slows descent!
+        }
+        if (c.parachuteOpen) {
+          c.chuteScale = Math.min(1, c.chuteScale + dt * 4.5);
+          if (Math.random() < 0.35) {
+            spawnParticles(s, c.x, c.y + 8, 0, 20, '#38bdf8', 1, 2, 0.25);
+          }
+        } else {
+          c.vy += 120 * dt;
+          if (Math.random() < 0.7) {
+            spawnParticles(s, c.x, c.y + 10, 0, -40, '#ffb020', 1, 3, 0.25);
+          }
+        }
+        if (distToEarth <= 6) {
+          addPopup(s, c.x, c.y - 24, `LANDED SAFE +${c.reward} PTS`, '#10e890');
+          spawnParticles(s, c.x, c.y, 0, -30, '#10e890', 12, 3, 0.5);
+          s.capsules.splice(i, 1);
+        }
+      }
+
+      // Update Mass Driver Beams
+      for (let i = s.beams.length - 1; i >= 0; i--) {
+        s.beams[i].life -= dt;
+        if (s.beams[i].life <= 0) s.beams.splice(i, 1);
+      }
+
+      // Update Particles & Popups
+      for (let i = s.particles.length - 1; i >= 0; i--) {
+        const pt = s.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) s.particles.splice(i, 1);
+      }
+      for (let i = s.popups.length - 1; i >= 0; i--) {
+        const pp = s.popups[i];
+        pp.y -= 28 * dt;
+        pp.life -= dt;
+        if (pp.life <= 0) s.popups.splice(i, 1);
+      }
+
+      // Update Dynamic Camera (Tracks Tug-Robot, or widens during Mass Driver Aim)
+      let targetCamX, targetCamY, targetZoom;
+      if (st.mode === 'MASS_DRIVER_AIM') {
+        targetCamX = (st.x + SUN_POS.x) * 0.5 - 80;
+        targetCamY = (st.y + SUN_POS.y) * 0.5 + 140;
+        targetZoom = clamp(Math.min(viewW / 1850, viewH / 1280), 0.42, 0.72);
+      } else {
+        targetCamX = p.x + p.vx * 0.28;
+        targetCamY = p.y + p.vy * 0.28;
+        targetZoom = clamp(Math.min(viewW / 980, viewH / 580), 0.72, 1.08);
+      }
+      s.camera.x += (targetCamX - s.camera.x) * Math.min(1, dt * 4.5);
+      s.camera.y += (targetCamY - s.camera.y) * Math.min(1, dt * 4.5);
+      s.camera.zoom += (targetZoom - s.camera.zoom) * Math.min(1, dt * 3.5);
+
+      syncHudDom();
+    }
+
+    function screenToWorld(sx, sy) {
+      const cam = sim.camera;
+      return {
+        x: (sx - viewW / 2) / cam.zoom + cam.x,
+        y: (sy - viewH / 2) / cam.zoom + cam.y
+      };
+    }
+
+    function syncHudDom() {
+      const s = sim;
+      const fuelPct = Math.round(s.fuel);
+      const hullPct = Math.round(s.hull);
+
+      elFuelVal.textContent = fuelPct + '%';
+      elFuelBar.style.width = fuelPct + '%';
+      elFuelBar.classList.toggle('bar-low', fuelPct < 22);
+
+      elHullVal.textContent = hullPct + '%';
+      elHullBar.style.width = hullPct + '%';
+      elHullBar.classList.toggle('bar-low', hullPct < 35);
+
+      elTierLabel.textContent = `TIER ${s.tier} • ${s.tierProgress}/${s.tierQuota}`;
+      elScoreVal.textContent = s.score.toLocaleString();
+      elCashVal.textContent = '$' + s.cash.toLocaleString();
+
+      elAlertBanner.textContent = s.bannerMsg;
+      elAlertBanner.className = s.bannerType === 'red' ? 'red' : (s.bannerType === 'warn' ? 'warn' : '');
+
+      // Button contextual enable/highlight
+      const p = s.player;
+      const st = s.station;
+      btnGrab.classList.toggle('active', Boolean(p.grabbedId));
+      btnScan.classList.toggle('disabled', st.mode !== 'DOCKED');
+      btnScan.classList.toggle('ready', st.mode === 'DOCKED');
+      btnMassDriver.classList.toggle('disabled', st.mode !== 'MASS_DRIVER_AIM');
+
+      // Contextual helper prompt
+      let prompt = '';
+      if (st.mode === 'MASS_DRIVER_AIM') {
+        prompt = st.aimWarning;
+      } else if (st.mode === 'DOCKED') {
+        prompt = 'ASTEROID DOCKED — TAP [X-RAY SCAN] TO ANALYZE INTERIOR';
+      } else if (p.grabbedId) {
+        prompt = 'TOW INTO CENTRAL STATION BAY • HOLD [BRAKE] TO KILL MOMENTUM';
+      } else if (s.fuel < 22) {
+        prompt = 'FUSION FUEL CRITICAL — HOLD [HARVEST] NEAR SPACE DEBRIS';
+      }
+      elPrompt.textContent = prompt;
+      elPrompt.classList.toggle('visible', Boolean(prompt));
+    }
+
+    /* =========================================================================
+       8. CANVAS RENDERER (2D/2.5D DEPTH, PARTICLES, RADAR, EDGE INDICATORS)
+       ========================================================================= */
+    function render() {
+      if (viewW <= 0 || viewH <= 0) return;
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      // Deep space gradient backdrop
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      bgGrad.addColorStop(0, '#02050f');
+      bgGrad.addColorStop(0.65, '#050d1f');
+      bgGrad.addColorStop(1, '#081b36');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const s = sim;
+      if (!s) return;
+
+      // Apply camera transform + shake
+      ctx.save();
+      const shakeX = (Math.random() - 0.5) * s.shake;
+      const shakeY = (Math.random() - 0.5) * s.shake;
+      ctx.translate(viewW / 2 + shakeX, viewH / 2 + shakeY);
+      ctx.scale(s.camera.zoom, s.camera.zoom);
+      ctx.translate(-s.camera.x, -s.camera.y);
+
+      // 1. Parallax Starfield
+      for (const star of s.stars) {
+        const px = star.x + (s.camera.x - STATION_POS.x) * (1 - star.depth) * 0.45;
+        const py = star.y + (s.camera.y - STATION_POS.y) * (1 - star.depth) * 0.45;
+        const alpha = 0.45 + 0.45 * Math.sin(s.time * 2.2 + star.twinkle);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = star.hue;
+        ctx.beginPath();
+        ctx.arc(px, py, star.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 2. Glowing Sun (Upper-Right Sector)
+      drawSun(s);
+
+      // 3. Curved Earth & Atmosphere (Lower Sector)
+      drawEarth(s);
+
+      // 4. Orbital Arena Grid & Satellite Lane Arcs
+      drawOrbitalGrid(s);
+
+      // 5. Space Debris
+      for (const deb of s.debris) {
+        drawDebris(deb, s);
+      }
+
+      // 6. Friendly NASA Satellites
+      for (const sat of s.satellites) {
+        drawSatellite(sat);
+      }
+
+      // 7. Metamorphic Space Station + Mass Driver Aiming Laser
+      drawStation(s);
+
+      // 8. Incoming & Docked Asteroids
+      for (const a of s.asteroids) {
+        drawAsteroid(a, s);
+      }
+
+      // 9. Earth Parachute Capsules
+      for (const cap of s.capsules) {
+        drawCapsule(cap);
+      }
+
+      // 10. Player NASA Tug-Robot + Dyson Claw Mesh + Harvest Beam
+      drawPlayer(s);
+
+      // 11. Mass Driver 0.1c Relativistic Beams
+      for (const b of s.beams) {
+        drawMassDriverBeam(b);
+      }
+
+      // 12. Particles & Floating Popups
+      for (const pt of s.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.font = '800 13px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      for (const pp of s.popups) {
+        ctx.globalAlpha = Math.min(1, pp.life / (pp.maxLife * 0.4));
+        ctx.fillStyle = pp.color;
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 6;
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+
+      // Screen Flash overlay
+      if (s.flashAlpha > 0) {
+        ctx.fillStyle = s.flashColor;
+        ctx.globalAlpha = s.flashAlpha;
+        ctx.fillRect(0, 0, viewW, viewH);
+        ctx.globalAlpha = 1;
+      }
+
+      // Off-screen Edge Telemetry Arrows
+      drawEdgeIndicators(s);
+
+      // Corner Tactical Radar (top-right below HUD)
+      drawCornerRadar(s);
+    }
+
+    function drawSun(s) {
+      const { x, y, r } = SUN_POS;
+      const flare = 1 + s.sunFlare * 0.85 + Math.sin(s.time * 2.5) * 0.03;
+
+      // Outer Corona Glow
+      const corona = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.8 * flare);
+      corona.addColorStop(0, '#ffffff');
+      corona.addColorStop(0.25, '#ffe47a');
+      corona.addColorStop(0.55, 'rgba(255, 140, 20, 0.45)');
+      corona.addColorStop(1, 'rgba(255, 80, 0, 0)');
+      ctx.fillStyle = corona;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 2.8 * flare, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Solar Surface
+      const core = ctx.createRadialGradient(x - 25, y - 25, 10, x, y, r);
+      core.addColorStop(0, '#fffdf0');
+      core.addColorStop(0.65, '#ffb72b');
+      core.addColorStop(1, '#ff6200');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Label
+      ctx.font = '800 12px sans-serif';
+      ctx.fillStyle = 'rgba(255, 224, 130, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.fillText('SOLAR INCINERATION TARGET', x, y + r + 24);
+    }
+
+    function drawEarth(s) {
+      const { x, y, r } = EARTH_POS;
+
+      // Atmospheric Limb Halo
+      const atmo = ctx.createRadialGradient(x, y, r * 0.94, x, y, r + 95);
+      atmo.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
+      atmo.addColorStop(0.5, 'rgba(14, 165, 233, 0.24)');
+      atmo.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      ctx.fillStyle = atmo;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 95, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.fill();
+
+      // Earth Body
+      const planet = ctx.createRadialGradient(x - 300, y - 600, 120, x, y, r);
+      planet.addColorStop(0, '#1d8cd8');
+      planet.addColorStop(0.55, '#0b3d75');
+      planet.addColorStop(1, '#04142b');
+      ctx.fillStyle = planet;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle atmospheric horizon rim
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
+
+      // Stylized landmass & cloud bands along upper limb
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r - 4, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(x - 360, y - r + 80, 220, 58, 0.12, 0, Math.PI * 2);
+      ctx.ellipse(x + 280, y - r + 110, 260, 66, -0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x - 80 + Math.sin(s.time * 0.12) * 35, y - r + 52, 320, 24, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 420, y - r + 92, 240, 20, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawOrbitalGrid(s) {
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.055)';
+      ctx.lineWidth = 1.5;
+      for (const rad of [240, 480, 740, 1020]) {
+        ctx.beginPath();
+        ctx.arc(STATION_POS.x, STATION_POS.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawDebris(deb, s) {
+      ctx.save();
+      ctx.translate(deb.x, deb.y);
+      ctx.rotate(deb.rot);
+
+      if (deb.kind === 'FUEL_CELL') {
+        ctx.fillStyle = '#ffb020';
+        ctx.strokeStyle = '#fff0b3';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-7, -5, 14, 10);
+        ctx.strokeRect(-7, -5, 14, 10);
+      } else if (deb.kind === 'SCRAP') {
+        ctx.fillStyle = '#7ea3bd';
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-8, -4); ctx.lineTo(7, -6); ctx.lineTo(5, 6); ctx.lineTo(-6, 4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#9aa8b8';
+        ctx.beginPath();
+        ctx.arc(0, 0, deb.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (deb.beingPulled) {
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255, 176, 32, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(deb.x, deb.y);
+        ctx.lineTo(s.player.x, s.player.y);
+        ctx.stroke();
+      } else {
+        ctx.restore();
+      }
+    }
+
+    function drawSatellite(sat) {
+      ctx.save();
+      ctx.translate(sat.x, sat.y);
+
+      // Transponder Blue Ring
+      const pulseR = 26 + Math.sin(sat.pulse) * 4;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Solar Wings
+      ctx.fillStyle = '#1d4ed8';
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-30, -7, 18, 14);
+      ctx.strokeRect(-30, -7, 18, 14);
+      ctx.fillRect(12, -7, 18, 14);
+      ctx.strokeRect(12, -7, 18, 14);
+
+      // Core Bus
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-9, -9, 18, 18);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '700 9px sans-serif';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'center';
+      ctx.fillText('NASA SAT', 0, -18);
+      ctx.restore();
+    }
+
+    function drawStation(s) {
+      const st = s.station;
+      const isAlert = st.mode === 'MASS_DRIVER_AIM';
+      const ringColor = isAlert ? '#ff2a4b' : '#00f0ff';
+
+      ctx.save();
+      ctx.translate(st.x, st.y);
+
+      // Docking Capture Halo
+      if (s.player.grabbedId && st.mode === 'IDLE') {
+        ctx.strokeStyle = 'rgba(16, 232, 144, 0.55)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 96 + Math.sin(s.time * 6) * 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Rotating Solar Trusses
+      ctx.save();
+      ctx.rotate(st.ringAngle * 0.4);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(st.bayRadius + 10, -8, 56, 16);
+        ctx.strokeRect(st.bayRadius + 10, -8, 56, 16);
+        // Solar panel fins
+        ctx.fillStyle = '#0f3460';
+        ctx.fillRect(st.bayRadius + 24, -22, 34, 12);
+        ctx.fillRect(st.bayRadius + 24, 10, 34, 12);
+      }
+      ctx.restore();
+
+      // Metamorphic Expandable Bay Rings (segmented!)
+      ctx.save();
+      ctx.rotate(-st.ringAngle);
+      const segs = 8;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2 + 0.08;
+        const a1 = ((i + 1) / segs) * Math.PI * 2 - 0.08;
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(0, 0, st.bayRadius, a0, a1);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, st.bayRadius + 9, a0, a1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Fusion Reactor Compressor Core Glow
+      const coreGlow = ctx.createRadialGradient(0, 0, 5, 0, 0, st.bayRadius * 0.85);
+      coreGlow.addColorStop(0, isAlert ? 'rgba(255, 42, 75, 0.48)' : 'rgba(255, 176, 32, 0.25)');
+      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, st.bayRadius * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Titanium & Obsidian Armor Plates during Red Alert!
+      if (st.armorProgress > 0.02) {
+        const plates = 6;
+        const pRad = st.bayRadius * (1.28 - st.armorProgress * 0.35);
+        for (let i = 0; i < plates; i++) {
+          const a = (i / plates) * Math.PI * 2 + 0.25;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.fillStyle = '#090d16'; // Obsidian
+          ctx.strokeStyle = '#94a3b8'; // Titanium edge
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(pRad - 18, -26);
+          ctx.lineTo(pRad + 16, -20);
+          ctx.lineTo(pRad + 16, 20);
+          ctx.lineTo(pRad - 18, 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Crimson hazard stripe
+          ctx.fillStyle = '#ff2a4b';
+          ctx.fillRect(pRad + 6, -12, 4, 24);
+          ctx.restore();
+        }
+      }
+
+      // Armed Defense Drones
+      for (const d of st.drones) {
+        const dx = Math.cos(d.angle) * d.dist;
+        const dy = Math.sin(d.angle) * d.dist;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#ff2a4b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 8, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // Targeting laser to bay center
+        ctx.strokeStyle = 'rgba(255, 42, 75, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+      }
+
+      // Electromagnetic Mass Driver Cannon Barrel + Aiming Sight
+      if (st.mode === 'MASS_DRIVER_AIM') {
+        const cos = Math.cos(st.cannonAngle);
+        const sin = Math.sin(st.cannonAngle);
+
+        // Tactical trajectory line
+        ctx.save();
+        ctx.strokeStyle = st.aimClear ? '#10e890' : '#ff2a4b';
+        ctx.lineWidth = st.aimClear ? 3 : 2;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.moveTo(cos * 85, sin * 85);
+        ctx.lineTo(cos * 2100, sin * 2100);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Railgun Turret Barrel
+        ctx.save();
+        ctx.rotate(st.cannonAngle);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = st.aimClear ? '#00f0ff' : '#ff2a4b';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(24, -14, 88, 28);
+        ctx.strokeRect(24, -14, 88, 28);
+        // Electromagnetic coils
+        ctx.fillStyle = st.aimClear ? '#00f0ff' : '#ff2a4b';
+        for (let cx = 42; cx <= 96; cx += 18) {
+          ctx.fillRect(cx, -16, 6, 32);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawAsteroid(a, s) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+
+      // Asteroid polygon body
+      ctx.save();
+      ctx.rotate(a.rot);
+      ctx.beginPath();
+      a.verts.forEach((v, idx) => {
+        const vx = Math.cos(v.a) * v.rad;
+        const vy = Math.sin(v.a) * v.rad;
+        if (idx === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      });
+      ctx.closePath();
+
+      const grad = ctx.createRadialGradient(-a.radius * 0.3, -a.radius * 0.3, 4, 0, 0, a.radius);
+      if (a.isBoss) {
+        grad.addColorStop(0, '#5c4959');
+        grad.addColorStop(1, '#1e1624');
+      } else {
+        grad.addColorStop(0, '#788496');
+        grad.addColorStop(1, '#262d3b');
+      }
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = a.isBoss ? '#ff5570' : '#4a5568';
+      ctx.lineWidth = a.isBoss ? 3 : 2;
+      ctx.fill();
+      ctx.stroke();
+
+      // Surface craters
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.beginPath();
+      ctx.arc(-a.radius * 0.28, a.radius * 0.15, a.radius * 0.18, 0, Math.PI * 2);
+      ctx.arc(a.radius * 0.26, -a.radius * 0.22, a.radius * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // X-RAY SCANNER INTERIOR REVEAL
+      const st = s.station;
+      if (a.docked && (st.mode === 'SCANNING' || st.mode === 'MASS_DRIVER_AIM')) {
+        const progress = st.mode === 'MASS_DRIVER_AIM' ? 1 : (st.scanTimer / st.scanDuration);
+        const sweepY = -a.radius + progress * (a.radius * 2);
+
+        // Reveal interior payload clipped to asteroid
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, a.radius * 0.72, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = a.isTrojan ? 'rgba(60, 0, 18, 0.88)' : 'rgba(4, 34, 52, 0.85)';
+        ctx.fillRect(-a.radius, -a.radius, a.radius * 2, (sweepY + a.radius));
+
+        if (a.isTrojan) {
+          // Alien circuitry / glowing core
+          ctx.strokeStyle = '#ff2a4b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, a.radius * 0.36, 0, Math.PI * 2);
+          ctx.moveTo(-a.radius * 0.55, 0); ctx.lineTo(a.radius * 0.55, 0);
+          ctx.moveTo(0, -a.radius * 0.55); ctx.lineTo(0, a.radius * 0.55);
+          ctx.stroke();
+          ctx.fillStyle = '#ff6b81';
+          ctx.beginPath();
+          ctx.arc(0, 0, a.radius * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Safe mineral / ice veins
+          ctx.fillStyle = a.subType === 'ICE' ? '#7dd3fc' : (a.subType === 'METAL' ? '#fbbf24' : '#94a3b8');
+          ctx.beginPath();
+          ctx.arc(-a.radius * 0.15, -a.radius * 0.1, a.radius * 0.2, 0, Math.PI * 2);
+          ctx.arc(a.radius * 0.2, a.radius * 0.18, a.radius * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Sweeping X-ray laser line
+        if (st.mode === 'SCANNING') {
+          ctx.strokeStyle = '#00f0ff';
+          ctx.lineWidth = 3;
+          ctx.shadowColor = '#00f0ff';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(-a.radius * 1.25, sweepY);
+          ctx.lineTo(a.radius * 1.25, sweepY);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      // Dyson-Sphere Articulated Claw Cage when captured!
+      if (a.captured) {
+        const cageR = a.radius + 14;
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, cageR, 0, Math.PI * 2);
+        ctx.stroke();
+        // Articulated geodesic ribs
+        for (let k = 0; k < 3; k++) {
+          ctx.save();
+          ctx.rotate((k * Math.PI) / 3 + s.time * 0.6);
+          ctx.strokeStyle = 'rgba(0, 240, 255, 0.65)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, cageR, cageR * 0.42, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Velocity / Boss tag
+      if (a.isBoss && !a.docked) {
+        ctx.font = '800 10px sans-serif';
+        ctx.fillStyle = '#ff5570';
+        ctx.textAlign = 'center';
+        ctx.fillText('GIANT TROJAN THREAT', 0, -a.radius - 12);
+      }
+
+      ctx.restore();
+    }
+
+    function drawCapsule(cap) {
+      ctx.save();
+      ctx.translate(cap.x, cap.y);
+
+      // AI Parachute Canopy
+      if (cap.parachuteOpen) {
+        const w = 36 * cap.chuteScale;
+        const h = 22 * cap.chuteScale;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-w, -30); ctx.lineTo(0, 0);
+        ctx.moveTo(w, -30); ctx.lineTo(0, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = '#10e890';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -30, w, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Heat Shield & Payload
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(0, 0, cap.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffb020';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, cap.r + 3, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawPlayer(s) {
+      const p = s.player;
+
+      // Tractor / Harvest Cone
+      if (input.harvest) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        const cone = ctx.createLinearGradient(0, 0, 210, 0);
+        cone.addColorStop(0, 'rgba(255, 176, 32, 0.55)');
+        cone.addColorStop(1, 'rgba(0, 240, 255, 0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(210, -88);
+        ctx.lineTo(210, 88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Articulated Robotic Dyson Claw Arms connecting Tug to Grabbed Asteroid
+      if (p.grabbedId) {
+        const ast = s.asteroids.find(a => a.id === p.grabbedId);
+        if (ast) {
+          const dx = ast.x - p.x;
+          const dy = ast.y - p.y;
+          const ang = Math.atan2(dy, dx);
+          const perpX = -Math.sin(ang);
+          const perpY = Math.cos(ang);
+
+          ctx.strokeStyle = '#00f0ff';
+          ctx.lineWidth = 3;
+          for (const side of [-1, 1]) {
+            const elbowX = (p.x + ast.x) * 0.5 + perpX * side * 34;
+            const elbowY = (p.y + ast.y) * 0.5 + perpY * side * 34;
+            const attachX = ast.x + Math.cos(ang + Math.PI + side * 0.65) * (ast.radius + 14);
+            const attachY = ast.y + Math.sin(ang + Math.PI + side * 0.65) * (ast.radius + 14);
+            ctx.beginPath();
+            ctx.moveTo(p.x + perpX * side * 12, p.y + perpY * side * 12);
+            ctx.lineTo(elbowX, elbowY);
+            ctx.lineTo(attachX, attachY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffb020';
+            ctx.beginPath();
+            ctx.arc(elbowX, elbowY, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // NASA Tug-Robot Chassis
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+
+      // RCS side pods
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-16, -18, 22, 9);
+      ctx.strokeRect(-16, -18, 22, 9);
+      ctx.fillRect(-16, 9, 22, 9);
+      ctx.strokeRect(-16, 9, 22, 9);
+
+      // Main Tug Body
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(6, -13);
+      ctx.lineTo(-18, -11);
+      ctx.lineTo(-18, 11);
+      ctx.lineTo(6, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Visor & Fusion Core
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath();
+      ctx.arc(8, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffb020';
+      ctx.fillRect(-10, -4, 8, 8);
+
+      // Forward claw prongs
+      ctx.strokeStyle = '#ffb020';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(14, -10); ctx.lineTo(26, -14);
+      ctx.moveTo(14, 10); ctx.lineTo(26, 14);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawMassDriverBeam(b) {
+      const t = b.life / b.maxLife;
+      ctx.save();
+      ctx.globalAlpha = t;
+      // Outer plasma shockwave
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 26 * t;
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 30;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      // Inner 0.1c white core
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 9 * t;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawEdgeIndicators(s) {
+      const targets = [];
+      for (const a of s.asteroids) {
+        if (!a.docked) targets.push({ x: a.x, y: a.y, color: a.isBoss ? '#ff2a4b' : '#ffb020', label: a.isBoss ? 'BOSS' : 'OBJ' });
+      }
+      if (s.player.grabbedId) {
+        targets.push({ x: s.station.x, y: s.station.y, color: '#10e890', label: 'BAY' });
+      }
+      if (s.station.mode === 'MASS_DRIVER_AIM') {
+        targets.push({ x: SUN_POS.x, y: SUN_POS.y, color: '#ffe066', label: 'SUN' });
+      }
+
+      const cam = s.camera;
+      const pad = 34;
+
+      for (const t of targets) {
+        const sx = (t.x - cam.x) * cam.zoom + viewW / 2;
+        const sy = (t.y - cam.y) * cam.zoom + viewH / 2;
+        if (sx >= 24 && sx <= viewW - 24 && sy >= 58 && sy <= viewH - 24) continue;
+
+        const ang = Math.atan2(sy - viewH / 2, sx - viewW / 2);
+        const ix = clamp(sx, pad, viewW - pad);
+        const iy = clamp(sy, 68, viewH - pad);
+
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate(ang);
+        ctx.fillStyle = t.color;
+        ctx.beginPath();
+        ctx.moveTo(12, 0); ctx.lineTo(-8, -7); ctx.lineTo(-8, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.font = '800 9px ui-monospace, monospace';
+        ctx.fillStyle = t.color;
+        ctx.textAlign = 'center';
+        const km = Math.round(Math.hypot(t.x - s.player.x, t.y - s.player.y) / 10);
+        ctx.fillText(`${t.label} ${km}km`, ix, iy + 18);
+      }
+    }
+
+    function drawCornerRadar(s) {
+      const r = viewH < 430 ? 38 : 48;
+      const cx = viewW - (r + 16);
+      const cy = viewH < 430 ? 108 : 122;
+      const radarLbl = document.getElementById('radarLabel');
+      if (radarLbl) {
+        radarLbl.style.width = (r * 2) + 'px';
+        radarLbl.style.right = '16px';
+        radarLbl.style.top = (cy - r - 14) + 'px';
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 14, 28, 0.84)';
+      ctx.fill();
+      ctx.strokeStyle = s.station.mode === 'MASS_DRIVER_AIM' ? 'rgba(255, 42, 75, 0.8)' : 'rgba(0, 240, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.clip();
+
+      // Range rings
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2);
+      ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+      ctx.stroke();
+
+      // Sweep beam
+      const sweepAng = (s.time * 2.2) % (Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(sweepAng) * r, cy + Math.sin(sweepAng) * r);
+      ctx.stroke();
+
+      const scaleX = (r * 1.85) / WORLD_W;
+      const scaleY = (r * 1.85) / WORLD_H;
+      const toRadar = (wx, wy) => ({
+        x: cx + (wx - WORLD_W / 2) * scaleX,
+        y: cy + (wy - WORLD_H / 2) * scaleY
+      });
+
+      // Earth bottom arc
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.fillRect(cx - r, cy + r - 11, r * 2, 12);
+
+      // Sun dot
+      const rs = toRadar(SUN_POS.x, SUN_POS.y);
+      ctx.fillStyle = '#ffb020';
+      ctx.beginPath(); ctx.arc(rs.x, rs.y, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Station center
+      const rst = toRadar(STATION_POS.x, STATION_POS.y);
+      ctx.fillStyle = '#00f0ff';
+      ctx.fillRect(rst.x - 3, rst.y - 3, 6, 6);
+
+      // Satellites
+      ctx.fillStyle = '#38bdf8';
+      for (const sat of s.satellites) {
+        const pSat = toRadar(sat.x, sat.y);
+        ctx.fillRect(pSat.x - 1.5, pSat.y - 1.5, 3, 3);
+      }
+
+      // Asteroids
+      for (const a of s.asteroids) {
+        const pa = toRadar(a.x, a.y);
+        ctx.fillStyle = a.isBoss ? '#ff2a4b' : (a.captured ? '#10e890' : '#ffb020');
+        ctx.beginPath();
+        ctx.arc(pa.x, pa.y, a.isBoss ? 4 : 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Player dot
+      const rp = toRadar(s.player.x, s.player.y);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, 2.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       9. LIFECYCLE, OVERLAYS & GAME LOOP
+       ========================================================================= */
+    function updateMenuRecords() {
+      highScore = Math.max(highScore, loadNumber(STORAGE_KEYS.HIGH_SCORE, 0));
+      bestTier = Math.max(bestTier, loadNumber(STORAGE_KEYS.BEST_TIER, 1));
+      document.getElementById('menuHighScore').textContent = highScore.toLocaleString();
+      document.getElementById('menuBestTier').textContent = 'TIER ' + bestTier;
+    }
+    updateMenuRecords();
+
+    function startMission() {
+      audio.unlock();
+      audio.stopSiren();
+      elVignette.classList.remove('active');
+      sim = createInitialSim();
+      appState = STATE.PLAYING;
+      startOverlay.classList.add('hidden');
+      tutorialOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      syncHudDom();
+    }
+
+    function triggerGameOver(reason) {
+      appState = STATE.GAME_OVER;
+      audio.stopSiren();
+      audio.setThruster(0);
+      elVignette.classList.remove('active');
+
+      if (sim.score > highScore) {
+        highScore = sim.score;
+        saveValue(STORAGE_KEYS.HIGH_SCORE, highScore);
+      }
+      if (sim.tier > bestTier) {
+        bestTier = sim.tier;
+        saveValue(STORAGE_KEYS.BEST_TIER, bestTier);
+      }
+
+      document.getElementById('gameOverReason').textContent = reason;
+      document.getElementById('goScore').textContent = sim.score.toLocaleString();
+      document.getElementById('goBest').textContent = highScore.toLocaleString();
+      document.getElementById('goTier').textContent = sim.tier;
+      document.getElementById('goTrojans').textContent = sim.trojansVaporized;
+      gameOverOverlay.classList.remove('hidden');
+      updateMenuRecords();
+    }
+
+    function pauseMission() {
+      if (appState !== STATE.PLAYING) return;
+      appState = STATE.PAUSED;
+      audio.setThruster(0);
+      audio.stopSiren();
+      pauseOverlay.classList.remove('hidden');
+    }
+
+    function resumeMission() {
+      if (appState !== STATE.PAUSED) return;
+      appState = STATE.PLAYING;
+      pauseOverlay.classList.add('hidden');
+      if (sim && sim.station.mode === 'MASS_DRIVER_AIM') audio.startSiren();
+    }
+
+    // Button listeners
+    document.getElementById('btnLaunch').addEventListener('click', () => {
+      audio.unlock();
+      if (loadNumber(STORAGE_KEYS.SEEN_TUTORIAL, 0) === 0) {
+        saveValue(STORAGE_KEYS.SEEN_TUTORIAL, 1);
+        startOverlay.classList.add('hidden');
+        tutorialOverlay.classList.remove('hidden');
+      } else {
+        startMission();
+      }
+    });
+
+    document.getElementById('btnOpenTutorial').addEventListener('click', () => {
+      audio.unlock();
+      startOverlay.classList.add('hidden');
+      tutorialOverlay.classList.remove('hidden');
+    });
+
+    document.getElementById('btnCloseTutorial').addEventListener('click', startMission);
+    document.getElementById('btnResume').addEventListener('click', resumeMission);
+    document.getElementById('btnRestartPause').addEventListener('click', startMission);
+    document.getElementById('btnRetry').addEventListener('click', startMission);
+    document.getElementById('btnMenu').addEventListener('click', () => {
+      gameOverOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+      appState = STATE.MENU;
+      updateMenuRecords();
+    });
+
+    btnMute.addEventListener('click', () => {
+      audio.unlock();
+      audio.toggleMute();
+      syncMuteIcon();
+    });
+    btnPause.addEventListener('click', () => {
+      if (appState === STATE.PLAYING) pauseMission();
+      else if (appState === STATE.PAUSED) resumeMission();
+    });
+
+    // Android Lifecycle & Back Bridge
+    window.__onAndroidPause = () => {
+      if (appState === STATE.PLAYING) pauseMission();
+      audio.setThruster(0);
+      audio.stopSiren();
+    };
+    window.__onAndroidResume = () => {
+      resizeCanvas();
+    };
+    window.__onAndroidBack = () => {
+      if (!tutorialOverlay.classList.contains('hidden')) {
+        tutorialOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        return true;
+      }
+      if (appState === STATE.PLAYING) {
+        pauseMission();
+        return true;
+      }
+      if (appState === STATE.PAUSED) {
+        resumeMission();
+        return true;
+      }
+      return false;
+    };
+
+    // Main 60 FPS Animation Loop
+    sim = createInitialSim();
+    let lastTs = performance.now();
+    function frame(ts) {
+      if (viewW !== window.innerWidth || viewH !== window.innerHeight) {
+        resizeCanvas();
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (appState === STATE.PLAYING) {
+        updateSim(dt);
+      } else if (sim) {
+        // Gentle star & station rotation behind title overlay
+        sim.time += dt;
+        sim.station.ringAngle += dt * 0.25;
+      }
+      render();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>

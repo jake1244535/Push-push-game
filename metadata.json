@@ -1,0 +1,6 @@
+{
+  "name": "Orbital Ops",
+  "description": "2D/2.5D sci-fi orbital action simulation: pilot a NASA tug-robot, capture asteroids with a Dyson claw, X-ray scan payloads, and fire alien Trojan threats into the Sun at 0.1c.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
